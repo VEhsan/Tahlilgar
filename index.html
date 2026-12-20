@@ -211,7 +211,7 @@
       max-width: 1320px;
       width: 100%;
       margin: 0 auto;
-      padding: 20px 24px 32px;
+      padding: 20px 24px 110px;
     }
     .footer {
       padding: 16px 24px;
@@ -614,7 +614,7 @@
       border-radius: 10px;
       color: var(--text);
       font-family: inherit;
-      font-size: 16px; /* جلوگیری از زوم iOS */
+      font-size: 16px;
       font-weight: 500;
       font-variant-numeric: tabular-nums;
     }
@@ -710,7 +710,7 @@
       .main-wrap { margin-right: 0; }
       .menu-btn { display: flex; }
       .topbar { padding: 12px 14px; }
-      .view { padding: 14px 14px 90px; }
+      .view { padding: 14px 14px 110px; }
       .hero { padding: 24px 18px; min-height: 230px; }
       .hero-title { font-size: 21px; }
       .signal-grid { grid-template-columns: repeat(2, 1fr); }
@@ -731,7 +731,7 @@
       }
       .fab-label { display: none; }
       .clock-wrap { display: none; }
-      .toast-wrap { left: 12px; right: 12px; bottom: 80px; max-width: none; }
+      .toast-wrap { left: 12px; right: 12px; bottom: 84px; max-width: none; }
     }
   </style>
 </head>
@@ -852,9 +852,7 @@
   <div class="toast-wrap" id="toastWrap"></div>
 
   <script>
-    /* =========================================================
-       0. پاکسازی Service Worker و کش‌های قدیمی (مهم!)
-       ========================================================= */
+    /* 0. پاکسازی Service Worker و کش‌های قدیمی */
     (async function cleanOldSW() {
       try {
         if ('serviceWorker' in navigator) {
@@ -868,9 +866,7 @@
       } catch (e) {}
     })();
 
-    /* =========================================================
-       1. Utilities
-       ========================================================= */
+    /* 1. Utilities */
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => [...r.querySelectorAll(s)];
     const fmt = (n, d = 2) => (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -893,9 +889,69 @@
       setTimeout(() => el.remove(), ms);
     }
 
-    /* =========================================================
-       2. Storage & State
-       ========================================================= */
+    async function fetchTimeout(url, ms = 7000, opts = {}) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      try {
+        return await fetch(url, { ...opts, signal: ctrl.signal, cache: 'no-store' });
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    function raceValid(promises) {
+      return new Promise((resolve, reject) => {
+        if (!promises.length) return reject(new Error('no providers'));
+        let pending = promises.length;
+        let lastErr;
+        promises.forEach(p => {
+          Promise.resolve(p).then(res => {
+            if (res && res.length >= 30) resolve(res);
+            else throw new Error('short data');
+          }).catch(err => {
+            lastErr = err;
+            if (--pending === 0) reject(lastErr || new Error('all failed'));
+          });
+        });
+      });
+    }
+
+    /* CORS Proxies */
+    const CORS_PROXIES = [
+      u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+      u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+      u => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
+      u => `https://corsproxy.io/?${encodeURIComponent(u)}`,
+      u => `https://api.cors.lol/?url=${encodeURIComponent(u)}`,
+      u => `https://thingproxy.freeboard.io/fetch/${u}`,
+    ];
+
+    async function fetchTextViaProxy(targetUrl, timeoutMs = 9000) {
+      const attempts = CORS_PROXIES.map(async (fn) => {
+        const pUrl = fn(targetUrl);
+        const r = await fetchTimeout(pUrl, timeoutMs);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        let text = await r.text();
+        if (pUrl.includes('allorigins.win/get')) {
+          try {
+            const j = JSON.parse(text);
+            if (typeof j.contents === 'string') text = j.contents;
+          } catch {}
+        }
+        if (!text || text.length < 20) throw new Error('empty');
+        return text;
+      });
+      if (typeof Promise.any === 'function') return await Promise.any(attempts);
+      return await new Promise((resolve, reject) => {
+        let pending = attempts.length, firstErr;
+        attempts.forEach(p => p.then(resolve).catch(err => {
+          firstErr = firstErr || err;
+          if (--pending === 0) reject(firstErr);
+        }));
+      });
+    }
+
+    /* 2. Storage & State */
     const LS = {
       account: 'account_v5',
       orders: 'v5_orders',
@@ -925,7 +981,7 @@
       signals: loadLS(LS.signals, []),
       news: loadLS(LS.news, []),
       calendar: loadLS(LS.calendar, []),
-      theme: loadLS(LS.theme, 'dark'),
+      theme: loadLS(LS.theme, 'light'),
       metals: loadLS(LS.metals, { gold: null, silver: null, updated: null }),
       oil: loadLS(LS.oil, { price: null, updated: null }),
       iran: loadLS(LS.iran, { usd: null, updated: null }),
@@ -934,9 +990,7 @@
       sources: { binance: null, rss: null, calendar: null, metals: null, oil: null, iran: null },
     };
 
-    /* =========================================================
-       3. Indicators
-       ========================================================= */
+    /* 3. Indicators */
     function ema(arr, p) {
       if (!arr.length) return [];
       const k = 2 / (p + 1);
@@ -1036,74 +1090,190 @@
       return 0;
     }
 
-    /* =========================================================
-       4. Data Fetchers
-       ========================================================= */
-    const BINANCE = 'https://api.binance.com/api/v3';
-    const PROXY = 'https://api.allorigins.win/raw?url=';
+    /* 4. Multi-provider Klines */
     const SYMBOLS = [
       { sym: 'BTCUSDT' }, { sym: 'ETHUSDT' }, { sym: 'SOLUSDT' },
       { sym: 'BNBUSDT' }, { sym: 'XRPUSDT' }, { sym: 'PAXGUSDT' },
     ];
 
     async function fetchKlines(symbol, interval, limit = 220) {
-      const r = await fetch(`${BINANCE}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`, { cache: 'no-store' });
-      if (!r.ok) throw new Error(`Binance ${symbol}/${interval}: ${r.status}`);
-      const data = await r.json();
-      return data.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+      const base = symbol.replace('USDT', '');
+      const providers = [];
+
+      // Binance hosts
+      ['https://data-api.binance.vision', 'https://api.binance.com', 'https://api1.binance.com', 'https://api4.binance.com'].forEach(host => {
+        providers.push((async () => {
+          const r = await fetchTimeout(`${host}/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`, 6000);
+          if (!r.ok) throw new Error(`binance ${r.status}`);
+          const data = await r.json();
+          if (!Array.isArray(data) || data.length < 30) throw new Error('binance short');
+          return data.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+        })());
+      });
+
+      // CryptoCompare
+      providers.push((async () => {
+        const map = {
+          '15m': ['histominute', 15],
+          '1h': ['histohour', 1],
+          '4h': ['histohour', 4],
+          '1d': ['histoday', 1],
+        };
+        const [ep, agg] = map[interval] || ['histohour', 1];
+        const r = await fetchTimeout(`https://min-api.cryptocompare.com/data/v2/${ep}?fsym=${base}&tsym=USD&limit=${limit}&aggregate=${agg}`, 7000);
+        if (!r.ok) throw new Error(`cc ${r.status}`);
+        const j = await r.json();
+        const list = j?.Data?.Data;
+        if (!Array.isArray(list) || list.length < 30) throw new Error('cc short');
+        return list.slice(-limit).map(k => ({
+          t: k.time * 1000, o: +k.open, h: +k.high, l: +k.low, c: +k.close, v: +k.volumefrom
+        }));
+      })());
+
+      // Bybit (bytick alternate for restricted networks)
+      ['https://api.bytick.com', 'https://api.bybit.com'].forEach(host => {
+        providers.push((async () => {
+          const ivMap = { '15m': '15', '1h': '60', '4h': '240', '1d': 'D' };
+          const iv = ivMap[interval] || '60';
+          const r = await fetchTimeout(`${host}/v5/market/kline?category=spot&symbol=${symbol}&interval=${iv}&limit=${limit}`, 7000);
+          if (!r.ok) throw new Error(`bybit ${r.status}`);
+          const j = await r.json();
+          const list = j?.result?.list;
+          if (!Array.isArray(list) || list.length < 30) throw new Error('bybit short');
+          return list.slice().reverse().map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+        })());
+      });
+
+      // OKX
+      providers.push((async () => {
+        const barMap = { '15m': '15m', '1h': '1H', '4h': '4H', '1d': '1Dutc' };
+        const bar = barMap[interval] || '1H';
+        const r = await fetchTimeout(`https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=${bar}&limit=${limit}`, 7000);
+        if (!r.ok) throw new Error(`okx ${r.status}`);
+        const j = await r.json();
+        const list = j?.data;
+        if (!Array.isArray(list) || list.length < 30) throw new Error('okx short');
+        return list.slice().reverse().map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+      })());
+
+      // Kraken
+      const kMap = { BTCUSDT: 'XBTUSD', ETHUSDT: 'ETHUSD', SOLUSDT: 'SOLUSD', XRPUSDT: 'XRPUSD' };
+      if (kMap[symbol]) {
+        providers.push((async () => {
+          const intMap = { '15m': 15, '1h': 60, '4h': 240, '1d': 1440 };
+          const r = await fetchTimeout(`https://api.kraken.com/0/public/OHLC?pair=${kMap[symbol]}&interval=${intMap[interval] || 60}`, 7000);
+          if (!r.ok) throw new Error(`kraken ${r.status}`);
+          const j = await r.json();
+          const key = Object.keys(j.result || {}).find(k => k !== 'last');
+          const list = key ? j.result[key] : null;
+          if (!Array.isArray(list) || list.length < 30) throw new Error('kraken short');
+          return list.slice(-limit).map(k => ({ t: k[0] * 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[6] }));
+        })());
+      }
+
+      const res = await raceValid(providers);
+      state.sources.binance = 'ok';
+      return res;
     }
 
+    /* 5. Other fetchers */
     async function fetchMetals() {
+      let goldOk = false, silverOk = false;
       try {
-        const k = await fetchKlines('PAXGUSDT', '1h', 1);
-        if (k.length) { state.metals.gold = k[0].c; state.sources.metals = 'ok'; }
-      } catch { state.sources.metals = 'err'; }
-      try {
-        const r = await fetch('https://api.metals.live/v1/spot/silver', { cache: 'no-store' });
-        if (r.ok) {
-          const d = await r.json();
-          if (Array.isArray(d) && d[0]?.price) state.metals.silver = d[0].price;
-          else if (state.metals.gold) state.metals.silver = state.metals.gold / 80;
-        } else throw new Error();
-      } catch {
-        if (state.metals.gold) state.metals.silver = state.metals.gold / 80;
+        const [rg, rs] = await Promise.allSettled([
+          fetchTimeout('https://api.gold-api.com/price/XAU', 6000),
+          fetchTimeout('https://api.gold-api.com/price/XAG', 6000),
+        ]);
+        if (rg.status === 'fulfilled' && rg.value.ok) {
+          const j = await rg.value.json();
+          if (j?.price) { state.metals.gold = +j.price; goldOk = true; }
+        }
+        if (rs.status === 'fulfilled' && rs.value.ok) {
+          const j = await rs.value.json();
+          if (j?.price) { state.metals.silver = +j.price; silverOk = true; }
+        }
+      } catch {}
+
+      if (!goldOk) {
+        try {
+          const k = await fetchKlines('PAXGUSDT', '1h', 2);
+          if (k.length) { state.metals.gold = k.at(-1).c; goldOk = true; }
+        } catch {}
+      }
+      if (!silverOk && state.metals.gold) {
+        try {
+          const r = await fetchTimeout('https://api.metals.live/v1/spot/silver', 4000);
+          if (r.ok) {
+            const d = await r.json();
+            if (Array.isArray(d) && d[0]?.price) state.metals.silver = +d[0].price;
+            else state.metals.silver = state.metals.gold / 80;
+          } else state.metals.silver = state.metals.gold / 80;
+        } catch { state.metals.silver = state.metals.gold / 80; }
       }
       state.metals.updated = Date.now();
       saveLS(LS.metals, state.metals);
+      state.sources.metals = (goldOk || state.metals.gold) ? 'ok' : 'err';
     }
 
     async function fetchOil() {
       try {
-        const r = await fetch('https://api.oilpriceapi.com/v1/prices/latest', { cache: 'no-store' });
+        const r = await fetchTimeout('https://api.gold-api.com/price/WTI', 5000);
         if (r.ok) {
-          const d = await r.json();
-          if (d?.data?.price) {
-            state.oil.price = d.data.price;
+          const j = await r.json();
+          if (j?.price) {
+            state.oil.price = +j.price;
             state.oil.updated = Date.now();
             saveLS(LS.oil, state.oil);
             state.sources.oil = 'ok';
             return;
           }
         }
-        throw new Error();
-      } catch {
-        if (!state.oil.price) state.oil.price = 78.5;
-        state.sources.oil = 'warn';
-      }
+      } catch {}
+      try {
+        const yUrl = 'https://query1.finance.yahoo.com/v8/finance/chart/CL=F?interval=1d&range=5d';
+        const txt = await fetchTextViaProxy(yUrl, 8000);
+        const j = JSON.parse(txt);
+        const p = j?.chart?.result?.[0]?.meta?.regularMarketPrice;
+        if (p) {
+          state.oil.price = +p;
+          state.oil.updated = Date.now();
+          saveLS(LS.oil, state.oil);
+          state.sources.oil = 'ok';
+          return;
+        }
+      } catch {}
+      if (!state.oil.price) state.oil.price = 78.5;
+      state.sources.oil = 'warn';
     }
 
     async function fetchIranUSD() {
       try {
-        const r = await fetch('https://open.er-api.com/v6/latest/USD', { cache: 'no-store' });
-        if (!r.ok) throw new Error();
-        const d = await r.json();
-        if (d?.rates?.IRR) {
-          state.iran.usd = d.rates.IRR;
-          state.iran.updated = Date.now();
-          saveLS(LS.iran, state.iran);
-          state.sources.iran = 'ok';
-        } else throw new Error();
-      } catch { state.sources.iran = 'err'; }
+        const r = await fetchTimeout('https://open.er-api.com/v6/latest/USD', 6000);
+        if (r.ok) {
+          const d = await r.json();
+          if (d?.rates?.IRR) {
+            state.iran.usd = d.rates.IRR;
+            state.iran.updated = Date.now();
+            saveLS(LS.iran, state.iran);
+            state.sources.iran = 'ok';
+            return;
+          }
+        }
+        throw new Error();
+      } catch {
+        try {
+          const r2 = await fetchTimeout('https://api.exchangerate-api.com/v4/latest/USD', 6000);
+          const d2 = await r2.json();
+          if (d2?.rates?.IRR) {
+            state.iran.usd = d2.rates.IRR;
+            state.iran.updated = Date.now();
+            saveLS(LS.iran, state.iran);
+            state.sources.iran = 'ok';
+            return;
+          }
+        } catch {}
+        state.sources.iran = 'err';
+      }
     }
 
     const NEWS_FEEDS = [
@@ -1127,13 +1297,28 @@
       return 0;
     }
 
-    async function fetchNews() {
-      const all = [];
-      let ok = 0;
-      const results = await Promise.allSettled(NEWS_FEEDS.map(async (feed) => {
-        const r = await fetch(PROXY + encodeURIComponent(feed.url), { cache: 'no-store' });
-        if (!r.ok) throw new Error(r.status);
-        const xml = await r.text();
+    async function fetchOneFeed(feed) {
+      // 1) rss2json
+      try {
+        const r = await fetchTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`, 8000);
+        if (r.ok) {
+          const j = await r.json();
+          if (j.status === 'ok' && Array.isArray(j.items) && j.items.length) {
+            return j.items.slice(0, 10).map(it => ({
+              title: (it.title || '').trim(),
+              link: it.link || '',
+              pubDate: it.pubDate || '',
+              desc: (it.description || '').replace(/<[^>]+>/g, '').trim().slice(0, 250),
+              source: feed.source,
+              direction: newsDirection(it.title + ' ' + (it.description || '')),
+            })).filter(x => x.title);
+          }
+        }
+      } catch {}
+
+      // 2) XML via proxy
+      try {
+        const xml = await fetchTextViaProxy(feed.url, 9000);
         const doc = new DOMParser().parseFromString(xml, 'text/xml');
         const items = [...doc.querySelectorAll('item')].slice(0, 10);
         const arr = [];
@@ -1146,37 +1331,63 @@
           arr.push({ title, link, pubDate, desc, source: feed.source, direction: newsDirection(title + ' ' + desc) });
         }
         return arr;
-      }));
-      results.forEach(r => { if (r.status === 'fulfilled') { all.push(...r.value); ok++; } });
+      } catch { return []; }
+    }
+
+    async function fetchNews() {
+      const results = await Promise.allSettled(NEWS_FEEDS.map(f => fetchOneFeed(f)));
+      const all = [];
+      let ok = 0;
+      results.forEach(r => {
+        if (r.status === 'fulfilled' && r.value.length) { all.push(...r.value); ok++; }
+      });
       all.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
       state.news = all.slice(0, 60);
       saveLS(LS.news, state.news);
-      state.sources.rss = ok >= 3 ? 'ok' : ok > 0 ? 'warn' : 'err';
+      state.sources.rss = ok >= 2 ? 'ok' : ok === 1 ? 'warn' : 'err';
     }
 
     async function fetchCalendar() {
-      try {
-        const r = await fetch(PROXY + encodeURIComponent('https://nfs.faireconomy.media/ff_calendar_thisweek.json'), { cache: 'no-store' });
-        if (!r.ok) throw new Error(r.status);
-        const data = await r.json();
-        if (!Array.isArray(data)) throw new Error('not array');
-        state.calendar = data.map(e => ({
-          title: e.title || e.event || '',
-          country: e.country || '',
-          date: e.date || '',
-          impact: (e.impact || '').toLowerCase(),
-          forecast: e.forecast || '',
-          previous: e.previous || '',
-          actual: e.actual || '',
-        })).filter(e => e.date);
+      const urls = [
+        'https://nfs.faireconomy.media/ff_calendar_thisweek.json',
+        'https://nfs.faireconomy.media/ff_calendar_nextweek.json',
+      ];
+      let ok = 0;
+      const all = [];
+      await Promise.allSettled(urls.map(async (u) => {
+        try {
+          const txt = await fetchTextViaProxy(u, 9000);
+          const data = JSON.parse(txt);
+          if (Array.isArray(data)) {
+            ok++;
+            all.push(...data.map(e => ({
+              title: e.title || e.event || '',
+              country: e.country || '',
+              date: e.date || '',
+              impact: (e.impact || '').toLowerCase(),
+              forecast: e.forecast || '',
+              previous: e.previous || '',
+              actual: e.actual || '',
+            })).filter(e => e.date));
+          }
+        } catch {}
+      }));
+      if (ok > 0) {
+        const seen = new Set();
+        state.calendar = all.filter(e => {
+          const k = e.title + '|' + e.date;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        }).sort((a, b) => new Date(a.date) - new Date(b.date));
         saveLS(LS.calendar, state.calendar);
         state.sources.calendar = 'ok';
-      } catch { state.sources.calendar = 'err'; }
+      } else {
+        state.sources.calendar = state.calendar.length ? 'warn' : 'err';
+      }
     }
 
-    /* =========================================================
-       5. Analysis
-       ========================================================= */
+    /* 6. Analysis */
     function scoreTimeframe(candles) {
       if (!candles || candles.length < 50) return null;
       const closes = candles.map(c => c.c);
@@ -1395,12 +1606,11 @@
       } catch { return null; }
     }
 
-    /* =========================================================
-       6. Scan
-       ========================================================= */
+    /* 7. Scan */
     async function runFullScan() {
       if (state.scanning) return;
       state.scanning = true;
+      state.sources = { binance: null, rss: null, calendar: null, metals: null, oil: null, iran: null };
       const fab = $('#fabScan');
       if (fab) fab.classList.add('spinning');
       render();
@@ -1413,19 +1623,24 @@
         .sort((a, b) => b.finalScore - a.finalScore)
         .slice(0, 6);
 
-      state.sources.binance = signals.length ? 'ok' : 'err';
+      if (state.sources.binance !== 'ok') state.sources.binance = 'err';
       state.signals = signals;
       saveLS(LS.signals, signals);
 
       state.scanning = false;
       if (fab) fab.classList.remove('spinning');
-      toast('اسکن کامل انجام شد — ' + signals.length + ' سیگنال', 'ok');
+
+      if (signals.length > 0) {
+        toast('اسکن کامل انجام شد — ' + signals.length + ' سیگنال', 'ok');
+      } else {
+        const anyOk = Object.values(state.sources).some(v => v === 'ok');
+        if (!anyOk) toast('هیچ منبعی پاسخ نداد! VPN یا اتصال اینترنت را بررسی کنید', 'err', 5000);
+        else toast('اسکن انجام شد اما سیگنال معتبری یافت نشد', 'warn', 4000);
+      }
       render();
     }
 
-    /* =========================================================
-       7. Orders
-       ========================================================= */
+    /* 8. Orders */
     function registerOrder(sig) {
       if (!sig.levels || !sig.position) { toast('سطوح معامله نامعتبر', 'err'); return; }
       const order = {
@@ -1481,9 +1696,7 @@
       render();
     }
 
-    /* =========================================================
-       8. Views
-       ========================================================= */
+    /* 9. Views */
     function priceCard(ico, label, value, unit, showSub) {
       const sub = showSub ? 'نرخ مرجع' : (value ? new Date(state.metals.updated || Date.now()).toLocaleTimeString('fa-IR') : '—');
       const val = value ? (unit === 'ریال' ? fmt(value, 0) + ' ' + unit : '$' + fmt(value, 2)) : '—';
@@ -1594,7 +1807,7 @@
         <div class="grid-stats three">
           <div class="stat-card" style="--accent: var(--blue);">
             <div class="stat-icon blue">📋</div>
-            <div class="stat-info"><div class="stat-label">معاملات باز</div><div class="stat-value">${openOrders.length} / ${acc.maxOpenTrades}</div></div>
+            <div class="stat-info"><div class="stat-label">معاملات باز</div><div class="stat-value">${openOrders.length} از ${acc.maxOpenTrades}</div></div>
           </div>
           <div class="stat-card" style="--accent: var(--green);">
             <div class="stat-icon green">📡</div>
@@ -1609,8 +1822,8 @@
         <h2 class="section-title">منابع داده</h2>
         <div class="sources-grid">
           ${[
-            ['Binance API', src.binance], ['RSS News', src.rss], ['Calendar', src.calendar],
-            ['Metals (PAXG)', src.metals], ['Oil', src.oil], ['Iran USD', src.iran],
+            ['Crypto / Klines', src.binance], ['RSS News', src.rss], ['Calendar', src.calendar],
+            ['Metals (Gold/Silver)', src.metals], ['Oil', src.oil], ['Iran USD', src.iran],
           ].map(([n, v]) => `
             <div class="source-item">
               <span class="source-dot ${srcClass(v)}"></span>
@@ -1918,9 +2131,7 @@
       return `<div class="empty"><div class="empty-ico">${ico}</div><div class="empty-title">${title}</div><div>${sub}</div></div>`;
     }
 
-    /* =========================================================
-       9. Render & Handlers
-       ========================================================= */
+    /* 10. Render & Handlers */
     const VIEW_META = {
       dashboard: { title: 'داشبورد', fn: viewDashboard },
       signals: { title: 'سیگنال‌ها', fn: viewSignals },
@@ -2047,9 +2258,7 @@ R:R: ${fmt(sig.levels.rr, 2)}
       };
     }
 
-    /* =========================================================
-       10. Navigation, Theme, Clock
-       ========================================================= */
+    /* 11. Navigation, Theme, Clock */
     function setView(view, updateHash = true) {
       if (!VIEW_META[view]) view = 'dashboard';
       state.currentView = view;
@@ -2100,7 +2309,7 @@ R:R: ${fmt(sig.levels.rr, 2)}
     }
 
     function setupTheme() {
-      applyTheme(state.theme || 'dark');
+      applyTheme(state.theme || 'light');
       $('#themeToggle').onclick = () => {
         state.theme = state.theme === 'dark' ? 'light' : 'dark';
         applyTheme(state.theme);
@@ -2119,9 +2328,7 @@ R:R: ${fmt(sig.levels.rr, 2)}
       setInterval(tick, 1000);
     }
 
-    /* =========================================================
-       11. Init
-       ========================================================= */
+    /* 12. Init */
     document.addEventListener('DOMContentLoaded', () => {
       const initial = location.hash.replace('#', '');
       state.currentView = VIEW_META[initial] ? initial : 'dashboard';
