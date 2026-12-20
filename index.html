@@ -13,7 +13,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    /* ========== RESET & BASE ========== */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html {
       color-scheme: dark;
@@ -82,7 +81,6 @@
     a { color: inherit; text-decoration: none; }
     img, svg { display: block; max-width: 100%; }
 
-    /* ========== SIDEBAR ========== */
     .sidebar {
       position: fixed;
       top: 0; right: 0;
@@ -165,7 +163,6 @@
     }
     .sidebar-backdrop.show { display: block; }
 
-    /* ========== LAYOUT ========== */
     .main-wrap {
       margin-right: 260px;
       min-height: 100vh;
@@ -223,7 +220,6 @@
     }
     .footer-sep { opacity: .4; }
 
-    /* ========== HERO ========== */
     .hero {
       position: relative;
       overflow: hidden;
@@ -340,7 +336,6 @@
       opacity: .5; pointer-events: none; z-index: 1;
     }
 
-    /* ========== BUTTONS ========== */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 7px;
       padding: 10px 16px;
@@ -369,7 +364,6 @@
     .btn-danger:hover { background: #dc2626; }
     .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
 
-    /* ========== SECTION TITLES ========== */
     .section-title {
       font-size: 14px; font-weight: 800;
       margin: 24px 0 12px;
@@ -385,7 +379,6 @@
     }
     .section-title:first-child { margin-top: 0; }
 
-    /* ========== CARDS / STATS ========== */
     .grid-stats {
       display: grid; gap: 12px;
       grid-template-columns: repeat(4, 1fr);
@@ -429,7 +422,6 @@
       font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.25;
     }
 
-    /* ========== SOURCES ========== */
     .sources-grid {
       display: grid; gap: 10px;
       grid-template-columns: repeat(3, 1fr);
@@ -452,7 +444,6 @@
     .source-name { flex: 1; color: var(--text-2); font-weight: 600; }
     .source-status { font-size: 11px; color: var(--text-3); font-weight: 600; }
 
-    /* ========== PRICE GRID ========== */
     .price-grid {
       display: grid; gap: 12px;
       grid-template-columns: repeat(4, 1fr);
@@ -479,7 +470,6 @@
     }
     .price-sub { font-size: 10.5px; color: var(--text-3); font-weight: 500; }
 
-    /* ========== SIGNALS ========== */
     .signal-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -494,8 +484,15 @@
     .signal-card.buy { border-right-color: var(--green); background: linear-gradient(90deg, var(--card) 0%, rgba(16,185,129,.05) 75%, var(--card) 100%); }
     .signal-card.sell { border-right-color: var(--red); background: linear-gradient(90deg, var(--card) 0%, rgba(239,68,68,.05) 75%, var(--card) 100%); }
     .signal-card.wait { border-right-color: var(--orange); }
-    .signal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-    .signal-symbol { font-size: 16px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .signal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .signal-symbol { font-size: 16px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .signal-live {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-2);
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .signal-live strong { color: var(--text); font-variant-numeric: tabular-nums; }
     .signal-scores { font-size: 11px; color: var(--text-3); margin-top: 5px; display: flex; gap: 10px; flex-wrap: wrap; }
     .signal-scores strong { color: var(--text); }
     .signal-type {
@@ -527,7 +524,23 @@
     }
     .signal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    /* ========== ORDERS ========== */
+    .legend-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      color: var(--text-2);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .legend-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-bar { width: 6px; height: 16px; border-radius: 3px; }
+    .legend-bar.green { background: var(--green); }
+    .legend-bar.red { background: var(--red); }
+    .legend-bar.orange { background: var(--orange); }
+
     .order-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -546,7 +559,6 @@
     .order-details { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
     .order-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
-    /* ========== BADGES ========== */
     .badge {
       display: inline-flex; align-items: center;
       padding: 3px 8px; border-radius: 8px;
@@ -558,7 +570,6 @@
     .badge.blue { background: rgba(59,130,246,.16); color: var(--blue); border: 1px solid rgba(59,130,246,.28); }
     .badge.gray { background: var(--card-2); color: var(--text-2); border: 1px solid var(--border); }
 
-    /* ========== NEWS ========== */
     .news-item {
       background: var(--card);
       border: 1px solid var(--border);
@@ -574,7 +585,6 @@
     .news-title { font-size: 13.5px; font-weight: 600; color: var(--text); display: block; margin-bottom: 6px; line-height: 1.55; }
     .news-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--text-3); }
 
-    /* ========== CALENDAR ========== */
     .cal-wrap {
       background: var(--card);
       border: 1px solid var(--border);
@@ -595,7 +605,6 @@
     .impact-medium { color: var(--orange); font-weight: 700; }
     .impact-low { color: var(--text-3); }
 
-    /* ========== FORMS / CARDS ========== */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -628,7 +637,6 @@
     }
     .form-help { font-size: 11px; color: var(--text-3); }
 
-    /* ========== EMPTY ========== */
     .empty {
       text-align: center;
       padding: 54px 20px;
@@ -641,7 +649,6 @@
     .empty-ico { font-size: 50px; margin-bottom: 12px; opacity: .4; }
     .empty-title { font-weight: 800; color: var(--text); margin-bottom: 6px; font-size: 15px; }
 
-    /* ========== FAB ========== */
     .fab {
       position: fixed;
       bottom: calc(20px + env(safe-area-inset-bottom));
@@ -663,7 +670,6 @@
     .fab:hover { transform: translateY(-3px) scale(1.03); }
     .fab.spinning svg { animation: spin 1s linear infinite; }
 
-    /* ========== TOAST ========== */
     .toast-wrap {
       position: fixed;
       bottom: calc(20px + env(safe-area-inset-bottom));
@@ -696,7 +702,6 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* ========== RESPONSIVE ========== */
     @media (max-width: 1100px) {
       .grid-stats { grid-template-columns: repeat(2, 1fr); }
       .grid-stats.three { grid-template-columns: repeat(2, 1fr); }
@@ -852,7 +857,6 @@
   <div class="toast-wrap" id="toastWrap"></div>
 
   <script>
-    /* 0. پاکسازی Service Worker و کش‌های قدیمی */
     (async function cleanOldSW() {
       try {
         if ('serviceWorker' in navigator) {
@@ -866,7 +870,6 @@
       } catch (e) {}
     })();
 
-    /* 1. Utilities */
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => [...r.querySelectorAll(s)];
     const fmt = (n, d = 2) => (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -889,7 +892,7 @@
       setTimeout(() => el.remove(), ms);
     }
 
-    async function fetchTimeout(url, ms = 7000, opts = {}) {
+    async function fetchTimeout(url, ms = 8000, opts = {}) {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), ms);
       try {
@@ -916,14 +919,13 @@
       });
     }
 
-    /* CORS Proxies */
     const CORS_PROXIES = [
-      u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+      u => u,
       u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-      u => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
+      u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
       u => `https://corsproxy.io/?${encodeURIComponent(u)}`,
       u => `https://api.cors.lol/?url=${encodeURIComponent(u)}`,
-      u => `https://thingproxy.freeboard.io/fetch/${u}`,
+      u => `https://cors.eu.org/${u}`,
     ];
 
     async function fetchTextViaProxy(targetUrl, timeoutMs = 9000) {
@@ -931,13 +933,7 @@
         const pUrl = fn(targetUrl);
         const r = await fetchTimeout(pUrl, timeoutMs);
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        let text = await r.text();
-        if (pUrl.includes('allorigins.win/get')) {
-          try {
-            const j = JSON.parse(text);
-            if (typeof j.contents === 'string') text = j.contents;
-          } catch {}
-        }
+        const text = await r.text();
         if (!text || text.length < 20) throw new Error('empty');
         return text;
       });
@@ -951,7 +947,6 @@
       });
     }
 
-    /* 2. Storage & State */
     const LS = {
       account: 'account_v5',
       orders: 'v5_orders',
@@ -984,13 +979,12 @@
       theme: loadLS(LS.theme, 'light'),
       metals: loadLS(LS.metals, { gold: null, silver: null, updated: null }),
       oil: loadLS(LS.oil, { price: null, updated: null }),
-      iran: loadLS(LS.iran, { usd: null, updated: null }),
+      iran: loadLS(LS.iran, { usd: null, gold18: null, coin: null, updated: null, source: null }),
       currentView: 'dashboard',
       scanning: false,
       sources: { binance: null, rss: null, calendar: null, metals: null, oil: null, iran: null },
     };
 
-    /* 3. Indicators */
     function ema(arr, p) {
       if (!arr.length) return [];
       const k = 2 / (p + 1);
@@ -1090,7 +1084,6 @@
       return 0;
     }
 
-    /* 4. Multi-provider Klines */
     const SYMBOLS = [
       { sym: 'BTCUSDT' }, { sym: 'ETHUSDT' }, { sym: 'SOLUSDT' },
       { sym: 'BNBUSDT' }, { sym: 'XRPUSDT' }, { sym: 'PAXGUSDT' },
@@ -1100,7 +1093,6 @@
       const base = symbol.replace('USDT', '');
       const providers = [];
 
-      // Binance hosts
       ['https://data-api.binance.vision', 'https://api.binance.com', 'https://api1.binance.com', 'https://api4.binance.com'].forEach(host => {
         providers.push((async () => {
           const r = await fetchTimeout(`${host}/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`, 6000);
@@ -1111,7 +1103,6 @@
         })());
       });
 
-      // CryptoCompare
       providers.push((async () => {
         const map = {
           '15m': ['histominute', 15],
@@ -1130,7 +1121,6 @@
         }));
       })());
 
-      // Bybit (bytick alternate for restricted networks)
       ['https://api.bytick.com', 'https://api.bybit.com'].forEach(host => {
         providers.push((async () => {
           const ivMap = { '15m': '15', '1h': '60', '4h': '240', '1d': 'D' };
@@ -1144,7 +1134,6 @@
         })());
       });
 
-      // OKX
       providers.push((async () => {
         const barMap = { '15m': '15m', '1h': '1H', '4h': '4H', '1d': '1Dutc' };
         const bar = barMap[interval] || '1H';
@@ -1156,7 +1145,6 @@
         return list.slice().reverse().map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
       })());
 
-      // Kraken
       const kMap = { BTCUSDT: 'XBTUSD', ETHUSDT: 'ETHUSD', SOLUSDT: 'SOLUSD', XRPUSDT: 'XRPUSD' };
       if (kMap[symbol]) {
         providers.push((async () => {
@@ -1176,7 +1164,13 @@
       return res;
     }
 
-    /* 5. Other fetchers */
+    function normToman(v) {
+      if (!v || isNaN(v)) return null;
+      v = Number(v);
+      if (v > 1000000) return v / 10; // Rial -> Toman
+      return v;
+    }
+
     async function fetchMetals() {
       let goldOk = false, silverOk = false;
       try {
@@ -1247,32 +1241,77 @@
     }
 
     async function fetchIranUSD() {
-      try {
-        const r = await fetchTimeout('https://open.er-api.com/v6/latest/USD', 6000);
-        if (r.ok) {
-          const d = await r.json();
-          if (d?.rates?.IRR) {
-            state.iran.usd = d.rates.IRR;
-            state.iran.updated = Date.now();
-            saveLS(LS.iran, state.iran);
-            state.sources.iran = 'ok';
-            return;
-          }
-        }
-        throw new Error();
-      } catch {
+      let usd = null, gold18 = null, coin = null, src = null;
+
+      // 1) TGJU exact free-market dollar + gold18 + Emami coin
+      const tgjuUrls = [
+        'https://call1.tgju.org/ajax.json',
+        'https://call2.tgju.org/ajax.json',
+        'https://call3.tgju.org/ajax.json',
+      ];
+      await Promise.allSettled(tgjuUrls.map(async (u) => {
+        if (usd && gold18 && coin) return;
         try {
-          const r2 = await fetchTimeout('https://api.exchangerate-api.com/v4/latest/USD', 6000);
-          const d2 = await r2.json();
-          if (d2?.rates?.IRR) {
-            state.iran.usd = d2.rates.IRR;
-            state.iran.updated = Date.now();
-            saveLS(LS.iran, state.iran);
-            state.sources.iran = 'ok';
-            return;
-          }
+          const txt = await fetchTextViaProxy(u, 7000);
+          const j = JSON.parse(txt);
+          const cur = j?.current;
+          if (!cur) return;
+          const d = cur['price_dollar_rl']?.p ?? cur['price_dollar_rl']?.pd;
+          const g = cur['price_gerami']?.p ?? cur['price_gerami']?.pd;
+          const c = cur['price_emami']?.p ?? cur['price_emami']?.pd;
+          if (d && !usd) usd = normToman(d);
+          if (g && !gold18) gold18 = normToman(g);
+          if (c && !coin) coin = normToman(c);
+          if (usd) src = 'tgju';
         } catch {}
-        state.sources.iran = 'err';
+      }));
+
+      // 2) USDT/Toman providers
+      if (!usd) {
+        const usdProviders = [
+          async () => {
+            const r = await fetchTimeout('https://api.wallex.ir/v1/markets', 6000);
+            const j = await r.json();
+            const p = j?.result?.symbols?.USDTTMN?.stats?.lastPrice;
+            return normToman(p);
+          },
+          async () => {
+            const r = await fetchTimeout('https://api.nobitex.ir/v2/orderbook/USDTIRT', 6000);
+            const j = await r.json();
+            const p = j?.lastTradePrice || j?.asks?.[0]?.[0] || j?.bids?.[0]?.[0];
+            return normToman(p);
+          },
+          async () => {
+            const r = await fetchTimeout('https://api.tetherland.com/currencies', 6000);
+            const j = await r.json();
+            const p = j?.data?.currencies?.USDT?.price;
+            return normToman(p);
+          },
+          async () => {
+            const r = await fetchTimeout('https://open.er-api.com/v6/latest/USD', 6000);
+            const j = await r.json();
+            const p = j?.rates?.IRR;
+            return p ? p / 10 : null; // Rial -> Toman (official fallback)
+          },
+        ];
+        for (const fn of usdProviders) {
+          try {
+            const v = await fn();
+            if (v && v > 10000) { usd = v; src = src || 'crypto/ref'; break; }
+          } catch {}
+        }
+      }
+
+      if (usd) {
+        state.iran.usd = Math.round(usd);
+        if (gold18) state.iran.gold18 = Math.round(gold18);
+        if (coin) state.iran.coin = Math.round(coin);
+        state.iran.updated = Date.now();
+        state.iran.source = src;
+        saveLS(LS.iran, state.iran);
+        state.sources.iran = 'ok';
+      } else {
+        state.sources.iran = state.iran.usd ? 'warn' : 'err';
       }
     }
 
@@ -1298,7 +1337,6 @@
     }
 
     async function fetchOneFeed(feed) {
-      // 1) rss2json
       try {
         const r = await fetchTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`, 8000);
         if (r.ok) {
@@ -1316,7 +1354,6 @@
         }
       } catch {}
 
-      // 2) XML via proxy
       try {
         const xml = await fetchTextViaProxy(feed.url, 9000);
         const doc = new DOMParser().parseFromString(xml, 'text/xml');
@@ -1342,25 +1379,26 @@
         if (r.status === 'fulfilled' && r.value.length) { all.push(...r.value); ok++; }
       });
       all.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
-      state.news = all.slice(0, 60);
-      saveLS(LS.news, state.news);
-      state.sources.rss = ok >= 2 ? 'ok' : ok === 1 ? 'warn' : 'err';
+      if (all.length) {
+        state.news = all.slice(0, 60);
+        saveLS(LS.news, state.news);
+      }
+      state.sources.rss = ok >= 2 ? 'ok' : ok === 1 ? 'warn' : (state.news.length ? 'warn' : 'err');
     }
 
     async function fetchCalendar() {
-      const urls = [
+      let got = [];
+      // 1) ForexFactory JSON via direct/proxies
+      const ffUrls = [
         'https://nfs.faireconomy.media/ff_calendar_thisweek.json',
         'https://nfs.faireconomy.media/ff_calendar_nextweek.json',
       ];
-      let ok = 0;
-      const all = [];
-      await Promise.allSettled(urls.map(async (u) => {
+      await Promise.allSettled(ffUrls.map(async (u) => {
         try {
           const txt = await fetchTextViaProxy(u, 9000);
           const data = JSON.parse(txt);
-          if (Array.isArray(data)) {
-            ok++;
-            all.push(...data.map(e => ({
+          if (Array.isArray(data) && data.length) {
+            got.push(...data.map(e => ({
               title: e.title || e.event || '',
               country: e.country || '',
               date: e.date || '',
@@ -1372,10 +1410,30 @@
           }
         } catch {}
       }));
-      if (ok > 0) {
+
+      // 2) TradingEconomics guest fallback
+      if (!got.length) {
+        try {
+          const txt = await fetchTextViaProxy('https://api.tradingeconomics.com/calendar?c=guest:guest&f=json', 9000);
+          const arr = JSON.parse(txt);
+          if (Array.isArray(arr) && arr.length) {
+            got = arr.map(e => ({
+              title: e.Event || e.Category || '',
+              country: e.Country || '',
+              date: e.Date || '',
+              impact: e.Importance === 3 ? 'high' : e.Importance === 2 ? 'medium' : 'low',
+              forecast: e.Forecast != null ? String(e.Forecast) : '',
+              previous: e.Previous != null ? String(e.Previous) : '',
+              actual: e.Actual != null ? String(e.Actual) : '',
+            })).filter(e => e.date && e.title);
+          }
+        } catch {}
+      }
+
+      if (got.length) {
         const seen = new Set();
-        state.calendar = all.filter(e => {
-          const k = e.title + '|' + e.date;
+        state.calendar = got.filter(e => {
+          const k = e.title + '|' + e.date + '|' + e.country;
           if (seen.has(k)) return false;
           seen.add(k);
           return true;
@@ -1387,7 +1445,6 @@
       }
     }
 
-    /* 6. Analysis */
     function scoreTimeframe(candles) {
       if (!candles || candles.length < 50) return null;
       const closes = candles.map(c => c.c);
@@ -1516,6 +1573,7 @@
       const { price, atr: atrVal, support, resistance } = analysis;
       if (!atrVal || atrVal <= 0) return null;
       const slDist = atrVal * 1.5;
+      const minMult = Math.max(2.0, state.account.minRR || 2);
       let entry, sl, tp1, tp2, tp3, orderType;
       const distToSupport = (price - support) / price;
       const distToRes = (resistance - price) / price;
@@ -1525,17 +1583,17 @@
         else if (distToRes < 0.005 && distToRes > 0) { entry = resistance + atrVal * 0.15; orderType = 'BUY STOP'; }
         else { entry = price; orderType = 'BUY NOW'; }
         sl = entry - slDist;
-        tp1 = entry + slDist * 1.5;
-        tp2 = entry + slDist * 2.5;
-        tp3 = entry + slDist * 4.0;
+        tp1 = entry + slDist * minMult;
+        tp2 = entry + slDist * (minMult * 1.6);
+        tp3 = entry + slDist * (minMult * 2.4);
       } else {
         if (distToRes < 0.005 && distToRes > 0) { entry = resistance - atrVal * 0.2; orderType = 'SELL LIMIT'; }
         else if (distToSupport < 0.005 && distToSupport > 0) { entry = support - atrVal * 0.15; orderType = 'SELL STOP'; }
         else { entry = price; orderType = 'SELL NOW'; }
         sl = entry + slDist;
-        tp1 = entry - slDist * 1.5;
-        tp2 = entry - slDist * 2.5;
-        tp3 = entry - slDist * 4.0;
+        tp1 = entry - slDist * minMult;
+        tp2 = entry - slDist * (minMult * 1.6);
+        tp3 = entry - slDist * (minMult * 2.4);
       }
       const rr = Math.abs(tp1 - entry) / Math.abs(entry - sl);
       return { entry, sl, tp1, tp2, tp3, rr, orderType, slDist };
@@ -1587,7 +1645,7 @@
           else if (finalScore >= 60) {
             const hint = levels.orderType.includes('LIMIT') || levels.orderType.includes('STOP') ? levels.orderType : mtf.direction + ' LIMIT';
             signalType = hint; reason = 'سیگنال شرطی'; canAct = true;
-          } else reason = 'امتیاز پایین';
+          } else reason = 'امتیاز پایین (کمتر از ۶۰)';
         }
 
         return {
@@ -1599,6 +1657,8 @@
           techScore: +mtf.score.toFixed(1),
           newsScore: newsS.score,
           calendarScore: calS.score,
+          currentPrice: primary.price,
+          atr: primary.atr,
           levels, position: pos,
           timeframeUsed: results['4h'] ? '4h' : results['1h'] ? '1h' : '15m',
           timestamp: Date.now(),
@@ -1606,7 +1666,6 @@
       } catch { return null; }
     }
 
-    /* 7. Scan */
     async function runFullScan() {
       if (state.scanning) return;
       state.scanning = true;
@@ -1634,13 +1693,12 @@
         toast('اسکن کامل انجام شد — ' + signals.length + ' سیگنال', 'ok');
       } else {
         const anyOk = Object.values(state.sources).some(v => v === 'ok');
-        if (!anyOk) toast('هیچ منبعی پاسخ نداد! VPN یا اتصال اینترنت را بررسی کنید', 'err', 5000);
+        if (!anyOk) toast('هیچ منبعی پاسخ نداد! اتصال اینترنت/VPN را بررسی کنید', 'err', 5000);
         else toast('اسکن انجام شد اما سیگنال معتبری یافت نشد', 'warn', 4000);
       }
       render();
     }
 
-    /* 8. Orders */
     function registerOrder(sig) {
       if (!sig.levels || !sig.position) { toast('سطوح معامله نامعتبر', 'err'); return; }
       const order = {
@@ -1696,10 +1754,13 @@
       render();
     }
 
-    /* 9. Views */
     function priceCard(ico, label, value, unit, showSub) {
-      const sub = showSub ? 'نرخ مرجع' : (value ? new Date(state.metals.updated || Date.now()).toLocaleTimeString('fa-IR') : '—');
-      const val = value ? (unit === 'ریال' ? fmt(value, 0) + ' ' + unit : '$' + fmt(value, 2)) : '—';
+      const sub = showSub ? (state.iran.source === 'tgju' ? 'بازار آزاد (TGJU)' : 'نرخ مرجع/بازار') : (value ? new Date(state.metals.updated || Date.now()).toLocaleTimeString('fa-IR') : '—');
+      let val = '—';
+      if (value) {
+        if (unit === 'تومان') val = fmt(value, 0) + ' تومان';
+        else val = '$' + fmt(value, 2);
+      }
       return `
         <div class="price-card">
           <div class="price-head"><span>${label}</span><span class="price-ico">${ico}</span></div>
@@ -1710,17 +1771,25 @@
     }
 
     function iranCalcRow() {
-      const gold = state.metals.gold, usd = state.iran.usd;
-      if (!gold || !usd) return '';
+      const gold = state.metals.gold, usdToman = state.iran.usd;
+      if (!gold && !state.iran.gold18 && !state.iran.coin) return '';
       const oz = 31.1035;
-      const gold18 = (gold * usd) / oz * 0.75;
-      const coin = (gold * usd) / oz * 8.133;
+      let gold18 = state.iran.gold18;
+      let coin = state.iran.coin;
+      let isExact = !!(gold18 && coin);
+      if (!gold18 && gold && usdToman) {
+        gold18 = (gold * usdToman) / oz * 0.75;
+      }
+      if (!coin && gold && usdToman) {
+        coin = (gold * usdToman) / oz * 8.133;
+      }
+      if (!gold18 && !coin) return '';
       return `
         <div class="grid-stats two" style="margin-top:8px;">
           <div class="stat-card" style="--accent: var(--orange);">
             <div class="stat-icon orange">🪙</div>
             <div class="stat-info">
-              <div class="stat-label">طلای ۱۸ عیار</div>
+              <div class="stat-label">طلای ۱۸ عیار (هر گرم)</div>
               <div class="stat-value">${fmt(gold18, 0)} <span style="font-size:11px;color:var(--text-3);font-weight:400;">تومان</span></div>
             </div>
           </div>
@@ -1731,6 +1800,9 @@
               <div class="stat-value">${fmt(coin, 0)} <span style="font-size:11px;color:var(--text-3);font-weight:400;">تومان</span></div>
             </div>
           </div>
+        </div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:6px;padding-right:4px;">
+          ${isExact ? 'منبع طلا/سکه: بازار آزاد (TGJU)' : 'محاسبه‌شده از طلای جهانی × دلار تومانی (تقریبی)'}
         </div>
       `;
     }
@@ -1823,7 +1895,7 @@
         <div class="sources-grid">
           ${[
             ['Crypto / Klines', src.binance], ['RSS News', src.rss], ['Calendar', src.calendar],
-            ['Metals (Gold/Silver)', src.metals], ['Oil', src.oil], ['Iran USD', src.iran],
+            ['Metals (Gold/Silver)', src.metals], ['Oil', src.oil], ['Iran USD / Gold / Coin', src.iran],
           ].map(([n, v]) => `
             <div class="source-item">
               <span class="source-dot ${srcClass(v)}"></span>
@@ -1838,7 +1910,7 @@
           ${priceCard('🥇', 'طلای جهانی', state.metals.gold, '$')}
           ${priceCard('🥈', 'نقره', state.metals.silver, '$')}
           ${priceCard('🛢', 'نفت', state.oil.price, '$')}
-          ${priceCard('💵', 'دلار آمریکا', state.iran.usd, 'ریال', true)}
+          ${priceCard('💵', 'دلار آمریکا (آزاد)', state.iran.usd, 'تومان', true)}
         </div>
         ${iranCalcRow()}
       `;
@@ -1848,11 +1920,21 @@
       const cls = sig.direction === 'BUY' ? 'buy' : sig.direction === 'SELL' ? 'sell' : 'wait';
       const typeCls = sig.signalType.includes('BUY') ? 'buy' : sig.signalType.includes('SELL') ? 'sell' : 'wait';
       const lv = sig.levels, pos = sig.position;
+      const livePrice = sig.currentPrice != null ? sig.currentPrice : (lv ? lv.entry : null);
+      const dirLabel = sig.direction === 'BUY' ? 'صعودی' : sig.direction === 'SELL' ? 'نزولی' : 'خنثی';
       return `
         <div class="signal-card ${cls}">
           <div class="signal-head">
             <div>
-              <div class="signal-symbol">${sig.symbol} <span class="badge gray">${sig.timeframeUsed}</span></div>
+              <div class="signal-symbol">
+                ${sig.symbol}
+                <span class="badge gray">${sig.timeframeUsed}</span>
+                <span class="badge ${cls}">جهت: ${dirLabel}</span>
+              </div>
+              <div class="signal-live">
+                💹 قیمت لحظه‌ای تحلیل: <strong>${fmtPrice(livePrice)}</strong>
+                ${sig.atr ? `<span>• نوسان ATR: ${fmtPrice(sig.atr)}</span>` : ''}
+              </div>
               <div class="signal-scores">
                 <span>🎯 نهایی: <strong>${sig.finalScore}</strong></span>
                 <span>📊 تکنیکال: <strong>${sig.techScore}</strong></span>
@@ -1864,23 +1946,24 @@
           </div>
           ${lv ? `
             <div class="signal-grid">
-              <div class="sig-cell"><div class="sig-cell-label">ورود</div><div class="sig-cell-val">${fmtPrice(lv.entry)}</div></div>
+              <div class="sig-cell"><div class="sig-cell-label">قیمت لحظه‌ای</div><div class="sig-cell-val">${fmtPrice(livePrice)}</div></div>
+              <div class="sig-cell"><div class="sig-cell-label">ورود پیشنهادی</div><div class="sig-cell-val">${fmtPrice(lv.entry)}</div></div>
               <div class="sig-cell"><div class="sig-cell-label">حد ضرر</div><div class="sig-cell-val sell">${fmtPrice(lv.sl)}</div></div>
               <div class="sig-cell"><div class="sig-cell-label">هدف ۱</div><div class="sig-cell-val buy">${fmtPrice(lv.tp1)}</div></div>
-              <div class="sig-cell"><div class="sig-cell-label">هدف ۲</div><div class="sig-cell-val buy">${fmtPrice(lv.tp2)}</div></div>
             </div>
             <div class="signal-grid" style="grid-template-columns:repeat(3,1fr);">
+              <div class="sig-cell"><div class="sig-cell-label">هدف ۲</div><div class="sig-cell-val buy">${fmtPrice(lv.tp2)}</div></div>
               <div class="sig-cell"><div class="sig-cell-label">هدف ۳</div><div class="sig-cell-val buy">${fmtPrice(lv.tp3)}</div></div>
               <div class="sig-cell"><div class="sig-cell-label">R:R</div><div class="sig-cell-val">${fmt(lv.rr, 2)}</div></div>
-              <div class="sig-cell"><div class="sig-cell-label">حجم</div><div class="sig-cell-val">${fmt(pos.size, 4)}</div></div>
             </div>
             <div class="signal-meta">
+              <span>📦 حجم: <strong>${fmt(pos.size, 4)}</strong></span>
               <span>💰 مارجین: <strong>$${fmt(pos.margin, 2)}</strong></span>
               <span>💸 کارمزد: <strong>$${fmt(pos.fees, 2)}</strong></span>
               <span>⚠️ ریسک: <strong>$${fmt(pos.risk, 2)}</strong></span>
             </div>
           ` : `<div class="signal-reason">سطوح معامله نامعتبر</div>`}
-          <div class="signal-reason">📌 ${sig.reason}</div>
+          <div class="signal-reason">📌 وضعیت: <strong>${sig.signalType}</strong> — ${sig.reason}</div>
           <div class="signal-actions">
             ${sig.canAct && lv ? `<button class="btn btn-primary btn-sm" data-register="${sig.symbolFull}">📝 ثبت سفارش</button>` : ''}
             <button class="btn btn-ghost btn-sm" data-copy="${sig.symbolFull}">📋 کپی جزئیات</button>
@@ -1890,8 +1973,21 @@
     }
 
     function viewSignals() {
-      if (!state.signals.length) return emptyView('🎯', 'هنوز سیگنالی تولید نشده', 'دکمه «شروع اسکن کامل» را در داشبورد بزنید یا از دکمه شناور پایین استفاده کنید.');
-      return `
+      const legend = `
+        <div class="legend-box">
+          <div class="legend-row">
+            <strong style="color:var(--text);">راهنما:</strong>
+            <span class="legend-item"><span class="legend-bar green"></span> نوار سبز = جهت صعودی (BUY)</span>
+            <span class="legend-item"><span class="legend-bar red"></span> نوار قرمز = جهت نزولی (SELL)</span>
+            <span class="legend-item"><span class="legend-bar orange"></span> نوار نارنجی = خنثی (WAIT)</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-3);">
+            برچسب کنار نماد نشان‌دهنده دستور نهایی است: NOW اجرایی، LIMIT/STOP شرطی، WAIT صبر (به‌دلیل امتیاز &lt; ۶۰، R:R کم، خبر مهم نزدیک یا پر بودن ریسک باز).
+          </div>
+        </div>
+      `;
+      if (!state.signals.length) return legend + emptyView('🎯', 'هنوز سیگنالی تولید نشده', 'دکمه «شروع اسکن کامل» را در داشبورد بزنید یا از دکمه شناور پایین استفاده کنید.');
+      return legend + `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap;">
           <div style="font-size:13px;color:var(--text-2);">${state.signals.length} سیگنال یافت شد</div>
           <button class="btn btn-primary" id="scanBtn2" ${state.scanning ? 'disabled' : ''}>
@@ -2131,7 +2227,6 @@
       return `<div class="empty"><div class="empty-ico">${ico}</div><div class="empty-title">${title}</div><div>${sub}</div></div>`;
     }
 
-    /* 10. Render & Handlers */
     const VIEW_META = {
       dashboard: { title: 'داشبورد', fn: viewDashboard },
       signals: { title: 'سیگنال‌ها', fn: viewSignals },
@@ -2166,7 +2261,9 @@
         b.onclick = () => {
           const sig = state.signals.find(s => s.symbolFull === b.dataset.copy);
           if (!sig) return;
+          const live = sig.currentPrice ?? sig.levels?.entry;
           const text = `📊 ${sig.symbol} — ${sig.signalType}
+قیمت لحظه‌ای: ${fmtPrice(live)}
 ورود: ${fmtPrice(sig.levels.entry)}
 حد ضرر: ${fmtPrice(sig.levels.sl)}
 هدف ۱: ${fmtPrice(sig.levels.tp1)}
@@ -2258,7 +2355,6 @@ R:R: ${fmt(sig.levels.rr, 2)}
       };
     }
 
-    /* 11. Navigation, Theme, Clock */
     function setView(view, updateHash = true) {
       if (!VIEW_META[view]) view = 'dashboard';
       state.currentView = view;
@@ -2328,7 +2424,6 @@ R:R: ${fmt(sig.levels.rr, 2)}
       setInterval(tick, 1000);
     }
 
-    /* 12. Init */
     document.addEventListener('DOMContentLoaded', () => {
       const initial = location.hash.replace('#', '');
       state.currentView = VIEW_META[initial] ? initial : 'dashboard';
