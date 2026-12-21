@@ -550,6 +550,18 @@
     .legend-bar.red { background: var(--red); }
     .legend-bar.orange { background: var(--orange); }
 
+    .warn-banner {
+      background: rgba(245,158,11,.12);
+      border: 1px solid rgba(245,158,11,.4);
+      border-right: 4px solid var(--orange);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: var(--text);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+
     .order-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -919,6 +931,88 @@
       }
     }
 
+    function extractJson(text) {
+      if (!text) return null;
+      const s = String(text).trim();
+      try { return JSON.parse(s); } catch {}
+      const candidates = [];
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (ch === '{' || ch === '[') {
+          if (i === 0 || s[i - 1] === '\n' || s[i - 1] === ' ' || s[i - 1] === ':') candidates.push(i);
+          if (candidates.length > 15) break;
+        }
+      }
+      for (const st of candidates) {
+        const lastObj = s.lastIndexOf('}');
+        const lastArr = s.lastIndexOf(']');
+        const end = Math.max(lastObj, lastArr);
+        if (end > st) {
+          try { return JSON.parse(s.slice(st, end + 1)); } catch {}
+        }
+      }
+      return null;
+    }
+
+    const JSON_PROXIES = [
+      u => u,
+      u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+      u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+      u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+      u => `https://r.jina.ai/${u}`,
+      u => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
+      u => `https://api.cors.lol/?url=${encodeURIComponent(u)}`,
+      u => `https://cors.eu.org/${u}`,
+      u => `https://thingproxy.freeboard.io/fetch/${u}`,
+    ];
+
+    async function fetchJsonSmart(targetUrl, timeoutMs = 9000) {
+      const attempts = JSON_PROXIES.map(async (fn) => {
+        const pUrl = fn(targetUrl);
+        const r = await fetchTimeout(pUrl, timeoutMs);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const text = await r.text();
+        if (!text || text.length < 10) throw new Error('empty');
+        let parsed = extractJson(text);
+        if (!parsed) throw new Error('invalid json');
+        if (pUrl.includes('allorigins.win/get') && typeof parsed.contents === 'string') {
+          parsed = extractJson(parsed.contents);
+          if (!parsed) throw new Error('invalid contents');
+        }
+        if (pUrl.includes('r.jina.ai') && typeof parsed.data === 'string') {
+          try { parsed = JSON.parse(parsed.data); } catch {}
+        }
+        return parsed;
+      });
+      if (typeof Promise.any === 'function') return await Promise.any(attempts);
+      return await new Promise((resolve, reject) => {
+        let pending = attempts.length, firstErr;
+        attempts.forEach(p => p.then(resolve).catch(err => {
+          firstErr = firstErr || err;
+          if (--pending === 0) reject(firstErr);
+        }));
+      });
+    }
+
+    async function fetchTextSmart(targetUrl, timeoutMs = 9000) {
+      const attempts = JSON_PROXIES.map(async (fn) => {
+        const pUrl = fn(targetUrl);
+        const r = await fetchTimeout(pUrl, timeoutMs);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const text = await r.text();
+        if (!text || text.length < 10) throw new Error('empty');
+        return text;
+      });
+      if (typeof Promise.any === 'function') return await Promise.any(attempts);
+      return await new Promise((resolve, reject) => {
+        let pending = attempts.length, firstErr;
+        attempts.forEach(p => p.then(resolve).catch(err => {
+          firstErr = firstErr || err;
+          if (--pending === 0) reject(firstErr);
+        }));
+      });
+    }
+
     function raceValid(promises) {
       return new Promise((resolve, reject) => {
         if (!promises.length) return reject(new Error('no providers'));
@@ -933,33 +1027,6 @@
             if (--pending === 0) reject(lastErr || new Error('all failed'));
           });
         });
-      });
-    }
-
-    const CORS_PROXIES = [
-      u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
-      u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-      u => `https://corsproxy.io/?${encodeURIComponent(u)}`,
-      u => `https://cors.eu.org/${u}`,
-      u => `https://api.cors.lol/?url=${encodeURIComponent(u)}`,
-    ];
-
-    async function fetchTextViaProxy(targetUrl, timeoutMs = 9000) {
-      const attempts = CORS_PROXIES.map(async (fn) => {
-        const pUrl = fn(targetUrl);
-        const r = await fetchTimeout(pUrl, timeoutMs);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const text = await r.text();
-        if (!text || text.length < 20) throw new Error('empty');
-        return text;
-      });
-      if (typeof Promise.any === 'function') return await Promise.any(attempts);
-      return await new Promise((resolve, reject) => {
-        let pending = attempts.length, firstErr;
-        attempts.forEach(p => p.then(resolve).catch(err => {
-          firstErr = firstErr || err;
-          if (--pending === 0) reject(firstErr);
-        }));
       });
     }
 
@@ -999,6 +1066,7 @@
       currentView: 'dashboard',
       scanning: false,
       customPlan: null,
+      lastTests: null,
       sources: { binance: null, rss: null, calendar: null, metals: null, oil: null, iran: null },
     };
 
@@ -1186,15 +1254,15 @@
     function toTomanUSD(raw) {
       const n = parseNum(raw);
       if (!n) return null;
-      if (n > 1000000) return Math.round(n / 10); // Rial -> Toman
-      if (n > 10000) return Math.round(n); // already Toman
+      if (n > 450000) return Math.round(n / 10); // Rial -> Toman
+      if (n > 20000) return Math.round(n);       // Toman
       return null;
     }
     function toTomanGold(raw) {
       const n = parseNum(raw);
       if (!n) return null;
-      if (n > 100000000) return Math.round(n / 10);
-      if (n > 5000000) return Math.round(n);
+      if (n > 120000000) return Math.round(n / 10); // Rial -> Toman
+      if (n > 6000000) return Math.round(n);        // Toman
       return null;
     }
     function toTomanCoin(raw, gold18Ref) {
@@ -1253,12 +1321,33 @@
     }
 
     async function fetchOil() {
+      // 1) OKX WTI/Brent swaps (CORS enabled)
+      const okxIds = ['XTI-USDT-SWAP', 'USOIL-USDT-SWAP', 'XBR-USDT-SWAP'];
+      for (const id of okxIds) {
+        try {
+          const r = await fetchTimeout(`https://www.okx.com/api/v5/market/ticker?instId=${id}`, 5000);
+          if (r.ok) {
+            const j = await r.json();
+            const p = parseNum(j?.data?.[0]?.last);
+            if (p && p > 20 && p < 200) {
+              state.oil.price = p;
+              state.oil.updated = Date.now();
+              saveLS(LS.oil, state.oil);
+              state.sources.oil = 'ok';
+              return;
+            }
+          }
+        } catch {}
+      }
+      // 2) Stooq CSV direct / smart
       try {
-        const r = await fetchTimeout('https://api.gold-api.com/price/WTI', 5000);
-        if (r.ok) {
-          const j = await r.json();
-          if (j?.price) {
-            state.oil.price = +j.price;
+        const txt = await fetchTextSmart('https://stooq.com/q/l/?s=cl.f&f=sd2t2ohlcv&h&e=csv', 7000);
+        const lines = txt.trim().split(/\r?\n/);
+        if (lines.length >= 2) {
+          const parts = lines[1].split(',');
+          const close = parseNum(parts[6]);
+          if (close && close > 20 && close < 200) {
+            state.oil.price = close;
             state.oil.updated = Date.now();
             saveLS(LS.oil, state.oil);
             state.sources.oil = 'ok';
@@ -1266,12 +1355,11 @@
           }
         }
       } catch {}
+      // 3) Yahoo via smart proxy
       try {
-        const yUrl = 'https://query1.finance.yahoo.com/v8/finance/chart/CL=F?interval=1d&range=5d';
-        const txt = await fetchTextViaProxy(yUrl, 8000);
-        const j = JSON.parse(txt);
+        const j = await fetchJsonSmart('https://query1.finance.yahoo.com/v8/finance/chart/CL=F?interval=1d&range=5d', 8000);
         const p = j?.chart?.result?.[0]?.meta?.regularMarketPrice;
-        if (p) {
+        if (p && p > 20) {
           state.oil.price = +p;
           state.oil.updated = Date.now();
           saveLS(LS.oil, state.oil);
@@ -1279,15 +1367,14 @@
           return;
         }
       } catch {}
-      if (!state.oil.price) state.oil.price = 78.5;
-      state.sources.oil = 'warn';
+      state.sources.oil = state.oil.price ? 'warn' : 'err';
     }
 
     async function fetchIranUSD() {
       const usdVals = [];
       let gold18 = null, coin = null, src = null;
 
-      // 1) TGJU via proxies (Rial for USD, Toman/Rial for gold/coin)
+      // 1) TGJU ajax.json (correct keys) via smart fetcher
       const tgjuUrls = [
         'https://call1.tgju.org/ajax.json',
         'https://call2.tgju.org/ajax.json',
@@ -1295,13 +1382,12 @@
       ];
       await Promise.allSettled(tgjuUrls.map(async (u) => {
         try {
-          const txt = await fetchTextViaProxy(u, 7000);
-          const j = JSON.parse(txt);
-          const cur = j?.current;
-          if (!cur) return;
-          const d = cur['price_dollar_rl']?.p;
-          const g = cur['price_gerami']?.p;
-          const c = cur['price_emami']?.p;
+          const j = await fetchJsonSmart(u, 8000);
+          const cur = j?.current || j;
+          if (!cur || typeof cur !== 'object') return;
+          const d = cur['price_dollar_rl']?.p ?? cur['price_dollar_rl'] ?? cur['price_dollar_hezar_toman']?.p;
+          const g = cur['gerami']?.p ?? cur['price_gerami']?.p ?? cur['gold_18k']?.p;
+          const c = cur['sekkeh']?.p ?? cur['price_emami']?.p ?? cur['emami']?.p ?? cur['sekke']?.p;
           const usdT = toTomanUSD(d);
           const g18T = toTomanGold(g);
           const coinT = toTomanCoin(c, g18T);
@@ -1312,55 +1398,78 @@
         } catch {}
       }));
 
-      // 2) Iranian crypto exchanges (free market USDT/Toman)
+      // 1b) TGJU indicator endpoints
+      if (!usdVals.length || !gold18 || !coin) {
+        const endpoints = [
+          ['https://api.tgju.org/v1/market/indicator/summary-table-data/price_dollar_rl', 'usd'],
+          ['https://api.tgju.org/v1/market/indicator/summary-table-data/gerami', 'gold'],
+          ['https://api.tgju.org/v1/market/indicator/summary-table-data/sekkeh', 'coin'],
+        ];
+        await Promise.allSettled(endpoints.map(async ([u, type]) => {
+          try {
+            const j = await fetchJsonSmart(u, 7000);
+            const p = j?.data?.price ?? j?.price ?? j?.data?.[0]?.price ?? j?.data?.p ?? j?.p;
+            if (type === 'usd') {
+              const v = toTomanUSD(p);
+              if (v) { usdVals.push(v); src = src || 'tgju'; }
+            } else if (type === 'gold' && !gold18) {
+              const v = toTomanGold(p);
+              if (v) { gold18 = v; src = src || 'tgju'; }
+            } else if (type === 'coin' && !coin) {
+              const v = toTomanCoin(p, gold18);
+              if (v) { coin = v; src = src || 'tgju'; }
+            }
+          } catch {}
+        }));
+      }
+
+      // 2) Iranian exchanges via smart fetcher (direct + CORS proxies + r.jina.ai)
       const exchProviders = [
         async () => {
-          const r = await fetchTimeout('https://api.wallex.ir/v1/markets', 6000);
-          const j = await r.json();
+          const j = await fetchJsonSmart('https://api.wallex.ir/v1/markets', 8000);
           return toTomanUSD(j?.result?.symbols?.USDTTMN?.stats?.lastPrice);
         },
         async () => {
-          const r = await fetchTimeout('https://api.nobitex.ir/v2/orderbook/USDTIRT', 6000);
-          const j = await r.json();
+          const j = await fetchJsonSmart('https://api.nobitex.ir/v2/orderbook/USDTIRT', 8000);
           const p = j?.lastTradePrice || j?.asks?.[0]?.[0] || j?.bids?.[0]?.[0];
           return toTomanUSD(p);
         },
         async () => {
-          const r = await fetchTimeout('https://api.tetherland.com/currencies', 6000);
-          const j = await r.json();
-          const p = j?.data?.currencies?.USDT?.price || j?.data?.currencies?.USDT?.price_toman;
+          const j = await fetchJsonSmart('https://api.tetherland.com/currencies', 8000);
+          const p = j?.data?.currencies?.USDT?.price ?? j?.data?.currencies?.USDT?.price_toman;
           return toTomanUSD(p);
         },
         async () => {
-          const r = await fetchTimeout('https://api.bitpin.ir/api/v1/mkt/markets/', 6000);
-          const j = await r.json();
+          const j = await fetchJsonSmart('https://api.bitpin.ir/api/v1/mkt/markets/', 8000);
           const arr = Array.isArray(j) ? j : (j?.results || []);
           const m = arr.find(x => (x.symbol || x.code || '').toUpperCase().includes('USDT_IRT') || (x.symbol || x.code || '').toUpperCase() === 'USDTIRT');
-          const p = m?.price || m?.last_price;
+          const p = m?.price || m?.last_price || m?.stats?.last;
           return toTomanUSD(p);
         },
         async () => {
-          const r = await fetchTimeout('https://api.ramzinex.com/exchange/api/v1.0/exchange/pairs', 6000);
-          const j = await r.json();
+          const j = await fetchJsonSmart('https://publicapi.ramzinex.com/exchange/api/v1.0/exchange/pairs', 8000);
           const arr = Array.isArray(j) ? j : (j?.data || []);
           const m = arr.find(x => (x.symbol || x.pair || '').toUpperCase().includes('USDTIRR') || (x.symbol || '').toUpperCase().includes('USDT'));
-          const p = m?.buy || m?.sell || m?.last;
+          const p = m?.buy || m?.sell || m?.last || m?.price;
           return toTomanUSD(p);
         },
       ];
       const exchRes = await Promise.allSettled(exchProviders.map(fn => fn()));
       exchRes.forEach(r => {
-        if (r.status === 'fulfilled' && r.value && r.value > 10000) usdVals.push(r.value);
+        if (r.status === 'fulfilled' && r.value && r.value > 20000) usdVals.push(r.value);
       });
-      if (usdVals.length) src = src || 'crypto-exchange';
+      if (exchRes.some(r => r.status === 'fulfilled' && r.value && r.value > 20000)) {
+        src = src || 'crypto-exchange';
+      }
 
       let usdToman = median(usdVals);
       if (!usdToman) {
-        // Last resort: official ER-API (labeled)
         try {
-          const r = await fetchTimeout('https://open.er-api.com/v6/latest/USD', 6000);
-          const j = await r.json();
-          if (j?.rates?.IRR) { usdToman = Math.round(j.rates.IRR / 10); src = 'official-ref'; }
+          const j = await fetchJsonSmart('https://open.er-api.com/v6/latest/USD', 6000);
+          if (j?.rates?.IRR) {
+            usdToman = Math.round(j.rates.IRR / 10);
+            src = 'official-ref';
+          }
         } catch {}
       }
 
@@ -1368,7 +1477,7 @@
         state.iran.usd = Math.round(usdToman);
         if (gold18) state.iran.gold18 = gold18;
         if (coin) state.iran.coin = coin;
-        // Fill missing gold/coin from world gold + free-market USD
+        // Fill gold/coin from world gold + free-market Toman USD if TGJU didn't give exact
         if ((!state.iran.gold18 || !state.iran.coin) && state.metals.gold) {
           const calc = calcIranGoldFromWorld(state.metals.gold, state.iran.usd);
           if (!state.iran.gold18) state.iran.gold18 = calc.gold18;
@@ -1377,7 +1486,7 @@
         state.iran.updated = Date.now();
         state.iran.source = src;
         saveLS(LS.iran, state.iran);
-        state.sources.iran = 'ok';
+        state.sources.iran = (src === 'official-ref') ? 'warn' : 'ok';
       } else {
         state.sources.iran = state.iran.usd ? 'warn' : 'err';
       }
@@ -1424,7 +1533,7 @@
       } catch {}
 
       try {
-        const xml = await fetchTextViaProxy(feed.url, 9000);
+        const xml = await fetchTextSmart(feed.url, 9000);
         const doc = new DOMParser().parseFromString(xml, 'text/xml');
         const items = [...doc.querySelectorAll('item')].slice(0, 10);
         const arr = [];
@@ -1459,60 +1568,32 @@
     async function fetchCalendar() {
       let got = [];
 
-      // 1) TradingView Economic Calendar (reliable CORS)
-      try {
-        const now = new Date();
-        const from = new Date(now.getTime() - 12 * 3600 * 1000).toISOString();
-        const to = new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString();
-        const url = `https://economic-calendar.tradingview.com/events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&countries=US,EU,GB,JP,CA,AU,CH,CN,DE,FR`;
-        const r = await fetchTimeout(url, 8000);
-        if (r.ok) {
-          const j = await r.json();
-          const arr = Array.isArray(j?.result) ? j.result : [];
-          if (arr.length) {
-            got = arr.map(e => ({
+      // 1) ForexFactory direct + proxies + r.jina.ai via fetchJsonSmart
+      const ffUrls = [
+        'https://nfs.faireconomy.media/ff_calendar_thisweek.json',
+        'https://nfs.faireconomy.media/ff_calendar_nextweek.json',
+      ];
+      await Promise.allSettled(ffUrls.map(async (u) => {
+        try {
+          const data = await fetchJsonSmart(u, 9000);
+          if (Array.isArray(data) && data.length) {
+            got.push(...data.map(e => ({
               title: e.title || e.event || '',
               country: e.country || '',
               date: e.date || '',
-              impact: e.importance >= 3 ? 'high' : e.importance === 2 ? 'medium' : 'low',
-              forecast: e.forecast != null ? String(e.forecast) : '',
-              previous: e.previous != null ? String(e.previous) : '',
-              actual: e.actual != null ? String(e.actual) : '',
-            })).filter(e => e.date && e.title);
+              impact: (e.impact || '').toLowerCase(),
+              forecast: e.forecast || '',
+              previous: e.previous || '',
+              actual: e.actual || '',
+            })).filter(e => e.date));
           }
-        }
-      } catch {}
+        } catch {}
+      }));
 
-      // 2) ForexFactory via proxies
-      if (!got.length) {
-        const ffUrls = [
-          'https://nfs.faireconomy.media/ff_calendar_thisweek.json',
-          'https://nfs.faireconomy.media/ff_calendar_nextweek.json',
-        ];
-        await Promise.allSettled(ffUrls.map(async (u) => {
-          try {
-            const txt = await fetchTextViaProxy(u, 9000);
-            const data = JSON.parse(txt);
-            if (Array.isArray(data) && data.length) {
-              got.push(...data.map(e => ({
-                title: e.title || e.event || '',
-                country: e.country || '',
-                date: e.date || '',
-                impact: (e.impact || '').toLowerCase(),
-                forecast: e.forecast || '',
-                previous: e.previous || '',
-                actual: e.actual || '',
-              })).filter(e => e.date));
-            }
-          } catch {}
-        }));
-      }
-
-      // 3) TradingEconomics guest fallback
+      // 2) TradingEconomics guest fallback
       if (!got.length) {
         try {
-          const txt = await fetchTextViaProxy('https://api.tradingeconomics.com/calendar?c=guest:guest&f=json', 9000);
-          const arr = JSON.parse(txt);
+          const arr = await fetchJsonSmart('https://api.tradingeconomics.com/calendar?c=guest:guest&f=json', 9000);
           if (Array.isArray(arr) && arr.length) {
             got = arr.map(e => ({
               title: e.Event || e.Category || '',
@@ -1522,6 +1603,29 @@
               forecast: e.Forecast != null ? String(e.Forecast) : '',
               previous: e.Previous != null ? String(e.Previous) : '',
               actual: e.Actual != null ? String(e.Actual) : '',
+            })).filter(e => e.date && e.title);
+          }
+        } catch {}
+      }
+
+      // 3) TradingView economic calendar via smart fetcher
+      if (!got.length) {
+        try {
+          const now = new Date();
+          const from = new Date(now.getTime() - 12 * 3600 * 1000).toISOString();
+          const to = new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString();
+          const url = `https://economic-calendar.tradingview.com/events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&countries=US,EU,GB,JP,CA,AU,CH,CN,DE,FR`;
+          const j = await fetchJsonSmart(url, 9000);
+          const arr = Array.isArray(j?.result) ? j.result : (Array.isArray(j) ? j : []);
+          if (arr.length) {
+            got = arr.map(e => ({
+              title: e.title || e.event || '',
+              country: e.country || '',
+              date: e.date || '',
+              impact: e.importance >= 3 ? 'high' : e.importance === 2 ? 'medium' : 'low',
+              forecast: e.forecast != null ? String(e.forecast) : '',
+              previous: e.previous != null ? String(e.previous) : '',
+              actual: e.actual != null ? String(e.actual) : '',
             })).filter(e => e.date && e.title);
           }
         } catch {}
@@ -1685,7 +1789,6 @@
         }
       }
 
-      // Default: Pullback / Retest Limit
       if (direction === 'BUY') {
         const cands = [];
         if (ema20 < price - atrVal * 0.15 && ema20 > support - atrVal * 0.5) cands.push(ema20);
@@ -1858,7 +1961,9 @@
       if (fab) fab.classList.add('spinning');
       render();
 
-      await Promise.allSettled([fetchNews(), fetchCalendar(), fetchMetals(), fetchOil(), fetchIranUSD()]);
+      // Metals first so Iran gold/coin fallback can use world gold + free-market USD
+      await fetchMetals();
+      await Promise.allSettled([fetchNews(), fetchCalendar(), fetchOil(), fetchIranUSD()]);
       const results = await Promise.allSettled(SYMBOLS.map(s => analyzeSymbol(s.sym)));
       const signals = results
         .filter(r => r.status === 'fulfilled' && r.value)
@@ -1881,6 +1986,18 @@
         else toast('اسکن انجام شد اما سیگنال معتبری یافت نشد', 'warn', 4000);
       }
       render();
+    }
+
+    async function refreshIranLive() {
+      toast('در حال دریافت مجدد نرخ آزاد دلار و طلا...', 'ok');
+      await fetchMetals();
+      await fetchIranUSD();
+      render();
+      if (state.iran.source === 'official-ref') {
+        toast('هنوز به منابع بازار آزاد دسترسی نبود؛ نرخ رسمی نمایش داده می‌شود', 'warn', 4000);
+      } else {
+        toast('نرخ آزاد با موفقیت دریافت شد', 'ok');
+      }
     }
 
     /* ===== Orders ===== */
@@ -1941,23 +2058,21 @@
       render();
     }
 
-    /* ===== Self Tests ===== */
+    /* ===== Self Tests (Unit + Live) ===== */
     function runSelfTests() {
       const results = [];
       const check = (name, cond, detail = '') => results.push({ name, pass: !!cond, detail });
 
-      // 1. Toman normalization
+      // Unit tests
       check('تبدیل دلار ریالی (2,900,000) به تومان = 290,000', toTomanUSD('2,900,000') === 290000, 'got ' + toTomanUSD('2,900,000'));
       check('دلار تومانی (290,000) دست‌نخورده بماند', toTomanUSD('290000') === 290000, 'got ' + toTomanUSD('290000'));
       check('طلای ۱۸ (247,000,000 ریال) → 24,700,000 تومان', toTomanGold('247000000') === 24700000, 'got ' + toTomanGold('247000000'));
       check('سکه امامی (2,500,000,000 ریال) → 250,000,000 تومان', toTomanCoin('2500000000', 24700000) === 250000000, 'got ' + toTomanCoin('2500000000', 24700000));
 
-      // 2. Gold/coin formula
       const g = calcIranGoldFromWorld(3657, 290000);
       check('طلای ۱۸ محاسبه‌ای با طلای 3657$ و دلار 290k بین 23M تا 27M', g.gold18 > 23000000 && g.gold18 < 27000000, `gold18=${g.gold18}`);
       check('سکه امامی محاسبه‌ای بین 230M تا 270M', g.coin > 230000000 && g.coin < 270000000, `coin=${g.coin}`);
 
-      // 3. Order plans
       const mock = { price: 100, atr: 2, support: 94, resistance: 106, ema20: 97, ema50: 95 };
       const pbBuy = buildOrderPlan(mock, 'BUY', 'pullback');
       check('Pullback BUY: ورود < قیمت فعلی و SL < ورود و TP1 > ورود و RR >= 2',
@@ -1972,21 +2087,43 @@
       const mkSell = buildOrderPlan(mock, 'SELL', 'market');
       check('Market SELL: ورود = 100 و SL > 100 و TP1 < 100', mkSell && mkSell.entry === 100 && mkSell.sl > 100 && mkSell.tp1 < 100, mkSell ? `sl=${fmtPrice(mkSell.sl)}` : 'null');
 
-      // 4. Calendar logic
       const oldCal = state.calendar;
       state.calendar = [{ date: new Date(Date.now() + 3600 * 1000).toISOString(), impact: 'high', title: 'CPI', country: 'US' }];
       const cal = calendarScore();
       check('رویداد High در ۱ ساعت آینده → ریسک very_high و امتیاز 20', cal.risk === 'very_high' && cal.score === 20, `risk=${cal.risk}`);
       state.calendar = oldCal;
 
-      // 5. News direction
       check('News: rate cut → +1', newsDirection('Fed signals rate cut dovish') === 1);
       check('News: rate hike → -1', newsDirection('Fed rate hike hawkish tightening') === -1);
       check('News: attack → -1', newsDirection('Missile attack escalation in region') === -1);
 
+      // Live diagnostics (actual current data)
+      const liveSrc = state.iran.source;
+      check('داده زنده: نرخ دلار از بازار آزاد باشد (نه رسمی)',
+        liveSrc === 'tgju' || liveSrc === 'crypto-exchange',
+        `source=${liveSrc} usd=${state.iran.usd}`);
+      check('داده زنده: دلار آزاد منطقی (> 200,000 تومان)',
+        state.iran.usd > 200000,
+        `usd=${state.iran.usd}`);
+      check('داده زنده: طلای ۱۸ بین 15M تا 45M تومان',
+        state.iran.gold18 > 15000000 && state.iran.gold18 < 45000000,
+        `gold18=${state.iran.gold18}`);
+      check('داده زنده: سکه امامی بین 120M تا 400M تومان',
+        state.iran.coin > 120000000 && state.iran.coin < 400000000,
+        `coin=${state.iran.coin}`);
+      check('داده زنده: تقویم اقتصادی رویداد دارد',
+        state.calendar.length > 0 && state.sources.calendar === 'ok',
+        `count=${state.calendar.length} src=${state.sources.calendar}`);
+      check('داده زنده: قیمت نفت واقعی دریافت شد (> $20)',
+        state.oil.price > 20 && state.sources.oil === 'ok',
+        `oil=${state.oil.price} src=${state.sources.oil}`);
+      check('داده زنده: سیگنال‌ها تولید شده‌اند',
+        state.signals.length > 0,
+        `signals=${state.signals.length}`);
+
       const passed = results.filter(r => r.pass).length;
       const allPass = passed === results.length;
-      toast(allPass ? `✅ همه تست‌ها پاس شد (${passed}/${results.length})` : `⚠️ ${passed}/${results.length} تست پاس شد`, allPass ? 'ok' : 'warn', 4000);
+      toast(allPass ? `✅ همه تست‌ها پاس شد (${passed}/${results.length})` : `⚠️ ${passed}/${results.length} تست پاس شد — جزئیات در تنظیمات`, allPass ? 'ok' : 'warn', 4000);
       return results;
     }
 
@@ -1996,7 +2133,7 @@
       if (showSub) {
         if (state.iran.source === 'tgju') sub = 'بازار آزاد (TGJU)';
         else if (state.iran.source === 'crypto-exchange') sub = 'بازار آزاد (USDT/تومان)';
-        else if (state.iran.source === 'official-ref') sub = 'نرخ مرجع رسمی';
+        else if (state.iran.source === 'official-ref') sub = '⚠️ نرخ رسمی (بازار آزاد دریافت نشد)';
         else sub = 'نامشخص';
       } else if (value) {
         sub = new Date(state.metals.updated || Date.now()).toLocaleTimeString('fa-IR');
@@ -2020,6 +2157,7 @@
       const coin = state.iran.coin;
       if (!gold18 && !coin) return '';
       const exact = state.iran.source === 'tgju';
+      const isOfficial = state.iran.source === 'official-ref';
       return `
         <div class="grid-stats two" style="margin-top:8px;">
           <div class="stat-card" style="--accent: var(--orange);">
@@ -2038,7 +2176,7 @@
           </div>
         </div>
         <div style="font-size:11px;color:var(--text-3);margin-top:6px;padding-right:4px;">
-          ${exact ? 'منبع طلا/سکه: بازار آزاد (TGJU)' : 'محاسبه‌شده از طلای جهانی × دلار آزاد تومانی'}
+          ${exact ? 'منبع طلا/سکه: بازار آزاد (TGJU)' : isOfficial ? '⚠️ محاسبه‌شده با نرخ رسمی (نادرست نسبت به بازار آزاد)' : 'محاسبه‌شده از طلای جهانی × دلار آزاد تومانی'}
         </div>
       `;
     }
@@ -2054,6 +2192,7 @@
       const src = state.sources;
       const srcClass = (v) => v === 'ok' ? 'ok' : v === 'err' ? 'err' : 'warn';
       const srcLabel = (v) => v === 'ok' ? 'آنلاین' : v === 'err' ? 'قطع' : v === 'warn' ? 'ناپایدار' : 'در انتظار';
+      const showOfficialWarn = state.iran.source === 'official-ref';
 
       return `
         <section class="hero">
@@ -2090,6 +2229,13 @@
             <path d="M0,75 L50,65 L100,70 L150,50 L200,55 L250,40 L300,45 L350,28 L400,35 L450,18 L500,25 L550,12 L600,20" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </section>
+
+        ${showOfficialWarn ? `
+          <div class="warn-banner">
+            <span>⚠️ نرخ دلار آزاد از منابع ایرانی دریافت نشد و اعداد فعلی بر پایه نرخ رسمی (${fmt(state.iran.usd, 0)} تومان) هستند.</span>
+            <button class="btn btn-ghost btn-sm" id="retryIranBtn">🔄 دریافت مجدد نرخ آزاد</button>
+          </div>
+        ` : ''}
 
         <h2 class="section-title">حساب و ریسک</h2>
         <div class="grid-stats">
@@ -2167,7 +2313,7 @@
                 <div class="signal-symbol">
                   ${sig.symbol}
                   <span class="badge gray">${sig.timeframeUsed}</span>
-                  <span class="badge wait">جهت: ${dirLabel}</span>
+                  <span class="badge orange">جهت: ${dirLabel}</span>
                 </div>
                 <div class="signal-live">
                   💹 قیمت لحظه‌ای: <strong>${fmtPrice(livePrice)}</strong>
@@ -2515,13 +2661,13 @@
             <button class="btn btn-primary" id="saveSettingsBtn">💾 ذخیره</button>
             <button class="btn btn-ghost" id="exportBtn">📤 پشتیبان‌گیری</button>
             <button class="btn btn-ghost" id="importBtn">📥 بازیابی</button>
-            <button class="btn btn-ghost" id="selfTestBtn">🧪 اجرای تست‌های سلامت</button>
+            <button class="btn btn-ghost" id="selfTestBtn">🧪 تست‌های سلامت و بررسی زنده</button>
             <input type="file" id="importFile" accept=".json" style="display:none;">
           </div>
           ${tests ? `
             <div style="margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--card-2);font-size:12px;">
               <div style="font-weight:700;margin-bottom:6px;">نتیجه تست‌ها: ${tests.filter(t => t.pass).length}/${tests.length} پاس</div>
-              ${tests.map(t => `<div style="color:${t.pass ? 'var(--green-2)' : 'var(--red-2)'};">${t.pass ? '✅' : '❌'} ${t.name} ${t.detail ? `(${t.detail})` : ''}</div>`).join('')}
+              ${tests.map(t => `<div style="color:${t.pass ? 'var(--green-2)' : 'var(--red-2)'};margin-bottom:2px;">${t.pass ? '✅' : '❌'} ${t.name} ${t.detail ? `(${t.detail})` : ''}</div>`).join('')}
             </div>
           ` : ''}
         </div>
@@ -2620,6 +2766,9 @@
 
       const cab = $('#customAnalyzeBtn');
       if (cab) cab.onclick = runCustomAnalyze;
+
+      const rib = $('#retryIranBtn');
+      if (rib) rib.onclick = refreshIranLive;
 
       $$('[data-register]').forEach(b => {
         b.onclick = () => {
