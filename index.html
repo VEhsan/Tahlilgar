@@ -521,6 +521,15 @@
       background: rgba(59,130,246,.08);
       border-right: 3px solid var(--blue);
       border-radius: 0 8px 8px 0;
+      line-height: 1.65;
+    }
+    .signal-condition {
+      font-size: 12px; color: var(--text-2);
+      margin-bottom: 10px; padding: 9px 12px;
+      background: rgba(16,185,129,.07);
+      border-right: 3px solid var(--green);
+      border-radius: 0 8px 8px 0;
+      line-height: 1.65;
     }
     .signal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
@@ -614,6 +623,7 @@
       box-shadow: var(--shadow-sm);
     }
     .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .form-grid.cols3 { grid-template-columns: repeat(3, 1fr); }
     .form-group { display: flex; flex-direction: column; gap: 6px; }
     .form-group label { font-size: 12.5px; color: var(--text-2); font-weight: 700; }
     .form-group input, .form-group select {
@@ -720,11 +730,12 @@
       .hero-title { font-size: 21px; }
       .signal-grid { grid-template-columns: repeat(2, 1fr); }
       .order-details { grid-template-columns: repeat(2, 1fr); }
+      .form-grid.cols3 { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {
       .grid-stats, .grid-stats.three, .grid-stats.two { grid-template-columns: 1fr; }
       .sources-grid, .price-grid { grid-template-columns: 1fr; }
-      .form-grid { grid-template-columns: 1fr; }
+      .form-grid, .form-grid.cols3 { grid-template-columns: 1fr; }
       .hero { padding: 20px 16px; }
       .hero-title { font-size: 19px; }
       .hero-actions { flex-direction: column; align-items: stretch; }
@@ -883,8 +894,14 @@
     const fmtPct = (n, d = 1) => (n == null || isNaN(n)) ? '—' : fmt(n * 100, d) + '%';
     const clone = (o) => JSON.parse(JSON.stringify(o));
     const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const median = (arr) => {
+      const a = arr.filter(x => typeof x === 'number' && !isNaN(x)).sort((x, y) => x - y);
+      if (!a.length) return null;
+      const mid = Math.floor(a.length / 2);
+      return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+    };
 
-    function toast(msg, type = 'ok', ms = 2600) {
+    function toast(msg, type = 'ok', ms = 2800) {
       const el = document.createElement('div');
       el.className = `toast ${type}`;
       el.textContent = msg;
@@ -920,12 +937,11 @@
     }
 
     const CORS_PROXIES = [
-      u => u,
-      u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
       u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+      u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
       u => `https://corsproxy.io/?${encodeURIComponent(u)}`,
-      u => `https://api.cors.lol/?url=${encodeURIComponent(u)}`,
       u => `https://cors.eu.org/${u}`,
+      u => `https://api.cors.lol/?url=${encodeURIComponent(u)}`,
     ];
 
     async function fetchTextViaProxy(targetUrl, timeoutMs = 9000) {
@@ -982,9 +998,11 @@
       iran: loadLS(LS.iran, { usd: null, gold18: null, coin: null, updated: null, source: null }),
       currentView: 'dashboard',
       scanning: false,
+      customPlan: null,
       sources: { binance: null, rss: null, calendar: null, metals: null, oil: null, iran: null },
     };
 
+    /* ===== Indicators ===== */
     function ema(arr, p) {
       if (!arr.length) return [];
       const k = 2 / (p + 1);
@@ -1084,9 +1102,11 @@
       return 0;
     }
 
+    /* ===== Symbols & Klines ===== */
     const SYMBOLS = [
-      { sym: 'BTCUSDT' }, { sym: 'ETHUSDT' }, { sym: 'SOLUSDT' },
-      { sym: 'BNBUSDT' }, { sym: 'XRPUSDT' }, { sym: 'PAXGUSDT' },
+      { sym: 'BTCUSDT', name: 'BTC' }, { sym: 'ETHUSDT', name: 'ETH' },
+      { sym: 'SOLUSDT', name: 'SOL' }, { sym: 'BNBUSDT', name: 'BNB' },
+      { sym: 'XRPUSDT', name: 'XRP' }, { sym: 'PAXGUSDT', name: 'PAXG' },
     ];
 
     async function fetchKlines(symbol, interval, limit = 220) {
@@ -1104,21 +1124,14 @@
       });
 
       providers.push((async () => {
-        const map = {
-          '15m': ['histominute', 15],
-          '1h': ['histohour', 1],
-          '4h': ['histohour', 4],
-          '1d': ['histoday', 1],
-        };
+        const map = { '15m': ['histominute', 15], '1h': ['histohour', 1], '4h': ['histohour', 4], '1d': ['histoday', 1] };
         const [ep, agg] = map[interval] || ['histohour', 1];
         const r = await fetchTimeout(`https://min-api.cryptocompare.com/data/v2/${ep}?fsym=${base}&tsym=USD&limit=${limit}&aggregate=${agg}`, 7000);
         if (!r.ok) throw new Error(`cc ${r.status}`);
         const j = await r.json();
         const list = j?.Data?.Data;
         if (!Array.isArray(list) || list.length < 30) throw new Error('cc short');
-        return list.slice(-limit).map(k => ({
-          t: k.time * 1000, o: +k.open, h: +k.high, l: +k.low, c: +k.close, v: +k.volumefrom
-        }));
+        return list.slice(-limit).map(k => ({ t: k.time * 1000, o: +k.open, h: +k.high, l: +k.low, c: +k.close, v: +k.volumefrom }));
       })());
 
       ['https://api.bytick.com', 'https://api.bybit.com'].forEach(host => {
@@ -1164,11 +1177,41 @@
       return res;
     }
 
-    function normToman(v) {
-      if (!v || isNaN(v)) return null;
-      v = Number(v);
-      if (v > 1000000) return v / 10; // Rial -> Toman
-      return v;
+    /* ===== Iran / Metals / Oil ===== */
+    function parseNum(v) {
+      if (v == null) return null;
+      const n = Number(String(v).replace(/[^0-9.-]/g, ''));
+      return isNaN(n) ? null : n;
+    }
+    function toTomanUSD(raw) {
+      const n = parseNum(raw);
+      if (!n) return null;
+      if (n > 1000000) return Math.round(n / 10); // Rial -> Toman
+      if (n > 10000) return Math.round(n); // already Toman
+      return null;
+    }
+    function toTomanGold(raw) {
+      const n = parseNum(raw);
+      if (!n) return null;
+      if (n > 100000000) return Math.round(n / 10);
+      if (n > 5000000) return Math.round(n);
+      return null;
+    }
+    function toTomanCoin(raw, gold18Ref) {
+      let n = parseNum(raw);
+      if (!n) return null;
+      if (n > 2000000000) n = n / 10;
+      if (gold18Ref && n > gold18Ref * 25) n = n / 10;
+      if (n > 100000000) return Math.round(n);
+      return null;
+    }
+    function calcIranGoldFromWorld(worldGoldUSD, usdToman) {
+      if (!worldGoldUSD || !usdToman) return { gold18: null, coin: null };
+      const oz = 31.1035;
+      const purePerGramToman = (worldGoldUSD * usdToman) / oz;
+      const gold18 = Math.round(purePerGramToman * 0.75 * 0.98);
+      const coin = Math.round(purePerGramToman * 7.32 * 1.02);
+      return { gold18, coin };
     }
 
     async function fetchMetals() {
@@ -1241,71 +1284,96 @@
     }
 
     async function fetchIranUSD() {
-      let usd = null, gold18 = null, coin = null, src = null;
+      const usdVals = [];
+      let gold18 = null, coin = null, src = null;
 
-      // 1) TGJU exact free-market dollar + gold18 + Emami coin
+      // 1) TGJU via proxies (Rial for USD, Toman/Rial for gold/coin)
       const tgjuUrls = [
         'https://call1.tgju.org/ajax.json',
         'https://call2.tgju.org/ajax.json',
         'https://call3.tgju.org/ajax.json',
       ];
       await Promise.allSettled(tgjuUrls.map(async (u) => {
-        if (usd && gold18 && coin) return;
         try {
           const txt = await fetchTextViaProxy(u, 7000);
           const j = JSON.parse(txt);
           const cur = j?.current;
           if (!cur) return;
-          const d = cur['price_dollar_rl']?.p ?? cur['price_dollar_rl']?.pd;
-          const g = cur['price_gerami']?.p ?? cur['price_gerami']?.pd;
-          const c = cur['price_emami']?.p ?? cur['price_emami']?.pd;
-          if (d && !usd) usd = normToman(d);
-          if (g && !gold18) gold18 = normToman(g);
-          if (c && !coin) coin = normToman(c);
-          if (usd) src = 'tgju';
+          const d = cur['price_dollar_rl']?.p;
+          const g = cur['price_gerami']?.p;
+          const c = cur['price_emami']?.p;
+          const usdT = toTomanUSD(d);
+          const g18T = toTomanGold(g);
+          const coinT = toTomanCoin(c, g18T);
+          if (usdT) usdVals.push(usdT);
+          if (g18T) gold18 = g18T;
+          if (coinT) coin = coinT;
+          if (usdT || g18T || coinT) src = 'tgju';
         } catch {}
       }));
 
-      // 2) USDT/Toman providers
-      if (!usd) {
-        const usdProviders = [
-          async () => {
-            const r = await fetchTimeout('https://api.wallex.ir/v1/markets', 6000);
-            const j = await r.json();
-            const p = j?.result?.symbols?.USDTTMN?.stats?.lastPrice;
-            return normToman(p);
-          },
-          async () => {
-            const r = await fetchTimeout('https://api.nobitex.ir/v2/orderbook/USDTIRT', 6000);
-            const j = await r.json();
-            const p = j?.lastTradePrice || j?.asks?.[0]?.[0] || j?.bids?.[0]?.[0];
-            return normToman(p);
-          },
-          async () => {
-            const r = await fetchTimeout('https://api.tetherland.com/currencies', 6000);
-            const j = await r.json();
-            const p = j?.data?.currencies?.USDT?.price;
-            return normToman(p);
-          },
-          async () => {
-            const r = await fetchTimeout('https://open.er-api.com/v6/latest/USD', 6000);
-            const j = await r.json();
-            const p = j?.rates?.IRR;
-            return p ? p / 10 : null; // Rial -> Toman (official fallback)
-          },
-        ];
-        for (const fn of usdProviders) {
-          try {
-            const v = await fn();
-            if (v && v > 10000) { usd = v; src = src || 'crypto/ref'; break; }
-          } catch {}
-        }
+      // 2) Iranian crypto exchanges (free market USDT/Toman)
+      const exchProviders = [
+        async () => {
+          const r = await fetchTimeout('https://api.wallex.ir/v1/markets', 6000);
+          const j = await r.json();
+          return toTomanUSD(j?.result?.symbols?.USDTTMN?.stats?.lastPrice);
+        },
+        async () => {
+          const r = await fetchTimeout('https://api.nobitex.ir/v2/orderbook/USDTIRT', 6000);
+          const j = await r.json();
+          const p = j?.lastTradePrice || j?.asks?.[0]?.[0] || j?.bids?.[0]?.[0];
+          return toTomanUSD(p);
+        },
+        async () => {
+          const r = await fetchTimeout('https://api.tetherland.com/currencies', 6000);
+          const j = await r.json();
+          const p = j?.data?.currencies?.USDT?.price || j?.data?.currencies?.USDT?.price_toman;
+          return toTomanUSD(p);
+        },
+        async () => {
+          const r = await fetchTimeout('https://api.bitpin.ir/api/v1/mkt/markets/', 6000);
+          const j = await r.json();
+          const arr = Array.isArray(j) ? j : (j?.results || []);
+          const m = arr.find(x => (x.symbol || x.code || '').toUpperCase().includes('USDT_IRT') || (x.symbol || x.code || '').toUpperCase() === 'USDTIRT');
+          const p = m?.price || m?.last_price;
+          return toTomanUSD(p);
+        },
+        async () => {
+          const r = await fetchTimeout('https://api.ramzinex.com/exchange/api/v1.0/exchange/pairs', 6000);
+          const j = await r.json();
+          const arr = Array.isArray(j) ? j : (j?.data || []);
+          const m = arr.find(x => (x.symbol || x.pair || '').toUpperCase().includes('USDTIRR') || (x.symbol || '').toUpperCase().includes('USDT'));
+          const p = m?.buy || m?.sell || m?.last;
+          return toTomanUSD(p);
+        },
+      ];
+      const exchRes = await Promise.allSettled(exchProviders.map(fn => fn()));
+      exchRes.forEach(r => {
+        if (r.status === 'fulfilled' && r.value && r.value > 10000) usdVals.push(r.value);
+      });
+      if (usdVals.length) src = src || 'crypto-exchange';
+
+      let usdToman = median(usdVals);
+      if (!usdToman) {
+        // Last resort: official ER-API (labeled)
+        try {
+          const r = await fetchTimeout('https://open.er-api.com/v6/latest/USD', 6000);
+          const j = await r.json();
+          if (j?.rates?.IRR) { usdToman = Math.round(j.rates.IRR / 10); src = 'official-ref'; }
+        } catch {}
       }
 
-      if (usd) {
-        state.iran.usd = Math.round(usd);
-        if (gold18) state.iran.gold18 = Math.round(gold18);
-        if (coin) state.iran.coin = Math.round(coin);
+      if (usdToman) {
+        state.iran.usd = Math.round(usdToman);
+        if (gold18) state.iran.gold18 = gold18;
+        if (coin) state.iran.coin = coin;
+        // Fill missing gold/coin from world gold + free-market USD
+        if ((!state.iran.gold18 || !state.iran.coin) && state.metals.gold) {
+          const calc = calcIranGoldFromWorld(state.metals.gold, state.iran.usd);
+          if (!state.iran.gold18) state.iran.gold18 = calc.gold18;
+          if (!state.iran.coin) state.iran.coin = calc.coin;
+        }
         state.iran.updated = Date.now();
         state.iran.source = src;
         saveLS(LS.iran, state.iran);
@@ -1315,6 +1383,7 @@
       }
     }
 
+    /* ===== News ===== */
     const NEWS_FEEDS = [
       { url: 'https://www.federalreserve.gov/feeds/press_all.xml', source: 'Federal Reserve' },
       { url: 'https://www.bls.gov/feed/bls_latest.rss', source: 'BLS' },
@@ -1386,32 +1455,60 @@
       state.sources.rss = ok >= 2 ? 'ok' : ok === 1 ? 'warn' : (state.news.length ? 'warn' : 'err');
     }
 
+    /* ===== Calendar ===== */
     async function fetchCalendar() {
       let got = [];
-      // 1) ForexFactory JSON via direct/proxies
-      const ffUrls = [
-        'https://nfs.faireconomy.media/ff_calendar_thisweek.json',
-        'https://nfs.faireconomy.media/ff_calendar_nextweek.json',
-      ];
-      await Promise.allSettled(ffUrls.map(async (u) => {
-        try {
-          const txt = await fetchTextViaProxy(u, 9000);
-          const data = JSON.parse(txt);
-          if (Array.isArray(data) && data.length) {
-            got.push(...data.map(e => ({
+
+      // 1) TradingView Economic Calendar (reliable CORS)
+      try {
+        const now = new Date();
+        const from = new Date(now.getTime() - 12 * 3600 * 1000).toISOString();
+        const to = new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString();
+        const url = `https://economic-calendar.tradingview.com/events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&countries=US,EU,GB,JP,CA,AU,CH,CN,DE,FR`;
+        const r = await fetchTimeout(url, 8000);
+        if (r.ok) {
+          const j = await r.json();
+          const arr = Array.isArray(j?.result) ? j.result : [];
+          if (arr.length) {
+            got = arr.map(e => ({
               title: e.title || e.event || '',
               country: e.country || '',
               date: e.date || '',
-              impact: (e.impact || '').toLowerCase(),
-              forecast: e.forecast || '',
-              previous: e.previous || '',
-              actual: e.actual || '',
-            })).filter(e => e.date));
+              impact: e.importance >= 3 ? 'high' : e.importance === 2 ? 'medium' : 'low',
+              forecast: e.forecast != null ? String(e.forecast) : '',
+              previous: e.previous != null ? String(e.previous) : '',
+              actual: e.actual != null ? String(e.actual) : '',
+            })).filter(e => e.date && e.title);
           }
-        } catch {}
-      }));
+        }
+      } catch {}
 
-      // 2) TradingEconomics guest fallback
+      // 2) ForexFactory via proxies
+      if (!got.length) {
+        const ffUrls = [
+          'https://nfs.faireconomy.media/ff_calendar_thisweek.json',
+          'https://nfs.faireconomy.media/ff_calendar_nextweek.json',
+        ];
+        await Promise.allSettled(ffUrls.map(async (u) => {
+          try {
+            const txt = await fetchTextViaProxy(u, 9000);
+            const data = JSON.parse(txt);
+            if (Array.isArray(data) && data.length) {
+              got.push(...data.map(e => ({
+                title: e.title || e.event || '',
+                country: e.country || '',
+                date: e.date || '',
+                impact: (e.impact || '').toLowerCase(),
+                forecast: e.forecast || '',
+                previous: e.previous || '',
+                actual: e.actual || '',
+              })).filter(e => e.date));
+            }
+          } catch {}
+        }));
+      }
+
+      // 3) TradingEconomics guest fallback
       if (!got.length) {
         try {
           const txt = await fetchTextViaProxy('https://api.tradingeconomics.com/calendar?c=guest:guest&f=json', 9000);
@@ -1445,6 +1542,7 @@
       }
     }
 
+    /* ===== Analysis & Order Plans ===== */
     function scoreTimeframe(candles) {
       if (!candles || candles.length < 50) return null;
       const closes = candles.map(c => c.c);
@@ -1507,7 +1605,8 @@
       const score = Math.max(bull, bear);
       return {
         price, atr: atrVal, rsi: rsiVal, macd: macdVal, bb, structure: struct,
-        patterns, support, resistance, volRatio, bull, bear, direction, score
+        patterns, support, resistance, volRatio, bull, bear, direction, score,
+        ema20: e20, ema50: e50, ema200: e200
       };
     }
 
@@ -1525,6 +1624,108 @@
       if (!wSum) return { score: 0, direction: 'NEUTRAL', coverage: 0 };
       const direction = buy > sell + 2 ? 'BUY' : sell > buy + 2 ? 'SELL' : 'NEUTRAL';
       return { score: Math.max(buy, sell) / wSum, direction, coverage: ok / 4 };
+    }
+
+    function buildOrderPlan(analysis, direction, strategy = 'pullback') {
+      const price = analysis.price;
+      const atrVal = (analysis.atr && analysis.atr > 0) ? analysis.atr : price * 0.012;
+      const support = analysis.support || price * 0.97;
+      const resistance = analysis.resistance || price * 1.03;
+      const ema20 = analysis.ema20 || price;
+      const ema50 = analysis.ema50 || price;
+      const minRR = Math.max(2, Number(state.account.minRR) || 2);
+      const effRR = minRR + 0.05;
+
+      const finish = (entry, sl, orderType, scenario, conditionText) => {
+        if (!(entry > 0) || !(sl > 0) || Math.abs(entry - sl) < 1e-9) return null;
+        let tp1, tp2, tp3;
+        const slDist = Math.abs(entry - sl);
+        if (direction === 'BUY') {
+          tp1 = entry + slDist * effRR;
+          tp2 = entry + slDist * (effRR * 1.5);
+          tp3 = entry + slDist * (effRR * 2.2);
+        } else {
+          tp1 = entry - slDist * effRR;
+          tp2 = entry - slDist * (effRR * 1.5);
+          tp3 = entry - slDist * (effRR * 2.2);
+        }
+        const rr = Math.abs(tp1 - entry) / slDist;
+        return { entry, sl, tp1, tp2, tp3, rr, orderType, slDist, scenario, conditionText, strategy };
+      };
+
+      if (strategy === 'market') {
+        if (direction === 'BUY') {
+          const sl = price - atrVal * 1.5;
+          return finish(price, sl, 'BUY NOW',
+            'ورود لحظه‌ای (Market) در جهت مومنتوم صعودی',
+            `ورود در قیمت فعلی ${fmtPrice(price)} با حد ضرر ${fmtPrice(sl)} (1.5×ATR). در صورت شکست SL، معامله ابطال می‌شود.`);
+        } else {
+          const sl = price + atrVal * 1.5;
+          return finish(price, sl, 'SELL NOW',
+            'ورود لحظه‌ای (Market) در جهت مومنتوم نزولی',
+            `ورود در قیمت فعلی ${fmtPrice(price)} با حد ضرر ${fmtPrice(sl)} (1.5×ATR). در صورت شکست SL، معامله ابطال می‌شود.`);
+        }
+      }
+
+      if (strategy === 'breakout') {
+        if (direction === 'BUY') {
+          const entry = Math.max(resistance + atrVal * 0.15, price + atrVal * 0.2);
+          let sl = Math.min(entry - atrVal * 1.25, resistance - atrVal * 0.25);
+          if (entry - sl > atrVal * 2.2) sl = entry - atrVal * 2.2;
+          return finish(entry, sl, 'BUY STOP',
+            'سناریوی شکست مقاومت (Breakout) و تثبیت بالای آن',
+            `در صورت شکست و تثبیت قیمت بالای مقاومت ${fmtPrice(resistance)} با حجم بالا، سفارش BUY STOP روی ${fmtPrice(entry)} فعال شود. ابطال زیر ${fmtPrice(sl)}.`);
+        } else {
+          const entry = Math.min(support - atrVal * 0.15, price - atrVal * 0.2);
+          let sl = Math.max(entry + atrVal * 1.25, support + atrVal * 0.25);
+          if (sl - entry > atrVal * 2.2) sl = entry + atrVal * 2.2;
+          return finish(entry, sl, 'SELL STOP',
+            'سناریوی شکست حمایت (Breakdown) و تثبیت زیر آن',
+            `در صورت شکست و تثبیت قیمت زیر حمایت ${fmtPrice(support)} با حجم بالا، سفارش SELL STOP روی ${fmtPrice(entry)} فعال شود. ابطال بالای ${fmtPrice(sl)}.`);
+        }
+      }
+
+      // Default: Pullback / Retest Limit
+      if (direction === 'BUY') {
+        const cands = [];
+        if (ema20 < price - atrVal * 0.15 && ema20 > support - atrVal * 0.5) cands.push(ema20);
+        if (ema50 < price - atrVal * 0.15 && ema50 > support - atrVal * 0.5) cands.push(ema50);
+        if (support + atrVal * 0.15 < price - atrVal * 0.15) cands.push(support + atrVal * 0.15);
+        cands.push(price - atrVal * 0.75);
+        cands.push(price - atrVal * 1.15);
+        const valid = cands.filter(c => c > 0 && c < price - atrVal * 0.12).sort((a, b) => b - a);
+        const entry = valid.length ? valid[0] : price - atrVal * 0.8;
+        let sl = Math.min(entry - atrVal * 1.2, support - atrVal * 0.2);
+        if (entry - sl > atrVal * 2.2) sl = entry - atrVal * 2.2;
+        return finish(entry, sl, 'BUY LIMIT',
+          'اصلاح (Pullback) به حمایت/EMA و ادامه روند صعودی',
+          `در صورت ریزش قیمت به ناحیه ${fmtPrice(entry)} و تشکیل کندل برگشتی (چکش/پوشای صعودی) یا تایید RSI بالای ۴۵، سفارش BUY LIMIT ثبت شود. ابطال در صورت شکست ${fmtPrice(sl)}.`);
+      } else {
+        const cands = [];
+        if (ema20 > price + atrVal * 0.15 && ema20 < resistance + atrVal * 0.5) cands.push(ema20);
+        if (ema50 > price + atrVal * 0.15 && ema50 < resistance + atrVal * 0.5) cands.push(ema50);
+        if (resistance - atrVal * 0.15 > price + atrVal * 0.15) cands.push(resistance - atrVal * 0.15);
+        cands.push(price + atrVal * 0.75);
+        cands.push(price + atrVal * 1.15);
+        const valid = cands.filter(c => c > price + atrVal * 0.12).sort((a, b) => a - b);
+        const entry = valid.length ? valid[0] : price + atrVal * 0.8;
+        let sl = Math.max(entry + atrVal * 1.2, resistance + atrVal * 0.2);
+        if (sl - entry > atrVal * 2.2) sl = entry + atrVal * 2.2;
+        return finish(entry, sl, 'SELL LIMIT',
+          'اصلاح صعودی موقت به مقاومت/EMA و ادامه روند نزولی',
+          `در صورت رشد موقت قیمت به ناحیه ${fmtPrice(entry)} و تشکیل کندل برگشتی نزولی (شوتینگ/پوشای نزولی)، سفارش SELL LIMIT ثبت شود. ابطال در صورت عبور از ${fmtPrice(sl)}.`);
+      }
+    }
+
+    function calcPosition(entry, sl) {
+      const risk = state.account.balance * state.account.riskPerTrade;
+      const lossPer = Math.abs(entry - sl);
+      if (lossPer <= 0) return null;
+      const size = risk / lossPer;
+      const notional = size * entry;
+      const margin = notional / state.account.leverage;
+      const fees = notional * 0.001 * 2;
+      return { size, risk, lossPer, notional, margin, fees };
     }
 
     function newsRelevantTo(symbol, text) {
@@ -1569,85 +1770,65 @@
       return { score: 70, risk: 'low' };
     }
 
-    function computeSignalLevels(analysis, direction) {
-      const { price, atr: atrVal, support, resistance } = analysis;
-      if (!atrVal || atrVal <= 0) return null;
-      const slDist = atrVal * 1.5;
-      const minMult = Math.max(2.0, state.account.minRR || 2);
-      let entry, sl, tp1, tp2, tp3, orderType;
-      const distToSupport = (price - support) / price;
-      const distToRes = (resistance - price) / price;
-
-      if (direction === 'BUY') {
-        if (distToSupport < 0.005 && distToSupport > 0) { entry = support + atrVal * 0.2; orderType = 'BUY LIMIT'; }
-        else if (distToRes < 0.005 && distToRes > 0) { entry = resistance + atrVal * 0.15; orderType = 'BUY STOP'; }
-        else { entry = price; orderType = 'BUY NOW'; }
-        sl = entry - slDist;
-        tp1 = entry + slDist * minMult;
-        tp2 = entry + slDist * (minMult * 1.6);
-        tp3 = entry + slDist * (minMult * 2.4);
-      } else {
-        if (distToRes < 0.005 && distToRes > 0) { entry = resistance - atrVal * 0.2; orderType = 'SELL LIMIT'; }
-        else if (distToSupport < 0.005 && distToSupport > 0) { entry = support - atrVal * 0.15; orderType = 'SELL STOP'; }
-        else { entry = price; orderType = 'SELL NOW'; }
-        sl = entry + slDist;
-        tp1 = entry - slDist * minMult;
-        tp2 = entry - slDist * (minMult * 1.6);
-        tp3 = entry - slDist * (minMult * 2.4);
-      }
-      const rr = Math.abs(tp1 - entry) / Math.abs(entry - sl);
-      return { entry, sl, tp1, tp2, tp3, rr, orderType, slDist };
-    }
-
-    function calcPosition(entry, sl) {
-      const risk = state.account.balance * state.account.riskPerTrade;
-      const lossPer = Math.abs(entry - sl);
-      if (lossPer <= 0) return null;
-      const size = risk / lossPer;
-      const notional = size * entry;
-      const margin = notional / state.account.leverage;
-      const fees = notional * 0.001 * 2;
-      return { size, risk, lossPer, notional, margin, fees };
+    async function fetchAndScoreSymbol(symbol) {
+      const tfs = ['15m', '1h', '4h', '1d'];
+      const results = {};
+      const klinesArr = await Promise.allSettled(tfs.map(tf => fetchKlines(symbol, tf, 220)));
+      tfs.forEach((tf, i) => {
+        results[tf] = klinesArr[i].status === 'fulfilled' ? scoreTimeframe(klinesArr[i].value) : null;
+      });
+      const mtf = multiTFScore(results);
+      const primary = results['4h'] || results['1h'] || results['15m'];
+      return { results, mtf, primary };
     }
 
     async function analyzeSymbol(symbol) {
       try {
-        const tfs = ['15m', '1h', '4h', '1d'];
-        const results = {};
-        const klinesArr = await Promise.allSettled(tfs.map(tf => fetchKlines(symbol, tf, 220)));
-        tfs.forEach((tf, i) => {
-          results[tf] = klinesArr[i].status === 'fulfilled' ? scoreTimeframe(klinesArr[i].value) : null;
-        });
-        const mtf = multiTFScore(results);
-        if (mtf.direction === 'NEUTRAL' || mtf.coverage < 0.5) return null;
-        const primary = results['4h'] || results['1h'] || results['15m'];
-        if (!primary) return null;
+        const { mtf, primary, results } = await fetchAndScoreSymbol(symbol);
+        if (!primary || mtf.direction === 'NEUTRAL' || mtf.coverage < 0.5) return null;
 
         const newsS = newsScoreForDirection(symbol, mtf.direction);
         const calS = calendarScore();
         const dq = mtf.coverage * 100;
         const finalScore = mtf.score * 0.50 + newsS.score * 0.25 + calS.score * 0.15 + dq * 0.10;
-        const levels = computeSignalLevels(primary, mtf.direction);
-        const pos = levels ? calcPosition(levels.entry, levels.sl) : null;
 
-        let signalType = 'WAIT', reason = '', canAct = false;
-        if (calS.risk === 'very_high') reason = 'رویداد مهم اقتصادی در ۲ ساعت آینده';
-        else if (!levels) reason = 'سطوح نامعتبر';
-        else if (levels.rr < state.account.minRR) reason = `R:R کمتر از حداقل (${levels.rr.toFixed(2)} < ${state.account.minRR})`;
-        else {
+        let autoStrategy = 'pullback';
+        const distToRes = (primary.resistance - primary.price) / primary.price;
+        const distToSup = (primary.price - primary.support) / primary.price;
+        if (mtf.direction === 'BUY' && distToRes < 0.008 && finalScore >= 68) autoStrategy = 'breakout';
+        else if (mtf.direction === 'SELL' && distToSup < 0.008 && finalScore >= 68) autoStrategy = 'breakout';
+        else if (finalScore >= 78 && Math.abs(primary.price - primary.ema20) < primary.atr * 1.0) autoStrategy = 'market';
+
+        let signalType = 'WAIT', reason = '', canAct = false, plan = null;
+
+        if (calS.risk === 'very_high') {
+          reason = 'رویداد مهم اقتصادی (High) در ۲ ساعت آینده — ورود جدید توصیه نمی‌شود';
+        } else {
           const openCount = state.orders.filter(o => o.status === 'OPEN' || o.status === 'PENDING').length;
           const currentRisk = state.orders.filter(o => o.status === 'OPEN' || o.status === 'PENDING').reduce((s, o) => s + (o.riskAmount || 0), 0);
           const maxRiskAmt = state.account.balance * state.account.maxRisk;
           const newRisk = state.account.balance * state.account.riskPerTrade;
-          if (openCount >= state.account.maxOpenTrades) reason = 'حداکثر معاملات باز';
-          else if (currentRisk + newRisk > maxRiskAmt) reason = 'محدودیت ریسک باز';
-          else if (finalScore >= 75) { signalType = mtf.direction + ' NOW'; reason = 'سیگنال اجرایی با امتیاز بالا'; canAct = true; }
-          else if (finalScore >= 60) {
-            const hint = levels.orderType.includes('LIMIT') || levels.orderType.includes('STOP') ? levels.orderType : mtf.direction + ' LIMIT';
-            signalType = hint; reason = 'سیگنال شرطی'; canAct = true;
-          } else reason = 'امتیاز پایین (کمتر از ۶۰)';
+          if (openCount >= state.account.maxOpenTrades) {
+            reason = 'حداکثر تعداد معاملات باز پر است';
+          } else if (currentRisk + newRisk > maxRiskAmt) {
+            reason = 'محدودیت ریسک باز پر شده است';
+          } else if (finalScore < 60) {
+            reason = `امتیاز نهایی (${finalScore.toFixed(1)}) کمتر از حد ورود (۶۰) است`;
+          } else {
+            plan = buildOrderPlan(primary, mtf.direction, autoStrategy);
+            if (!plan) { reason = 'سطوح معاملاتی نامعتبر'; }
+            else if (plan.rr < state.account.minRR - 0.05) {
+              reason = `R:R کمتر از حداقل (${plan.rr.toFixed(2)} < ${state.account.minRR})`;
+              plan = null;
+            } else {
+              signalType = plan.orderType;
+              reason = finalScore >= 75 ? 'سیگنال با امتیاز بالا (اجرایی/شرطی معتبر)' : 'سیگنال شرطی (Pullback/Breakout)';
+              canAct = true;
+            }
+          }
         }
 
+        const pos = plan ? calcPosition(plan.entry, plan.sl) : null;
         return {
           symbol: symbol.replace('USDT', ''),
           symbolFull: symbol,
@@ -1659,7 +1840,10 @@
           calendarScore: calS.score,
           currentPrice: primary.price,
           atr: primary.atr,
-          levels, position: pos,
+          levels: plan,
+          position: pos,
+          scenario: plan?.scenario || '',
+          conditionText: plan?.conditionText || '',
           timeframeUsed: results['4h'] ? '4h' : results['1h'] ? '1h' : '15m',
           timestamp: Date.now(),
         };
@@ -1699,6 +1883,7 @@
       render();
     }
 
+    /* ===== Orders ===== */
     function registerOrder(sig) {
       if (!sig.levels || !sig.position) { toast('سطوح معامله نامعتبر', 'err'); return; }
       const order = {
@@ -1714,6 +1899,8 @@
         notional: sig.position.notional,
         margin: sig.position.margin,
         fees: sig.position.fees,
+        scenario: sig.levels.scenario || sig.scenario || '',
+        conditionText: sig.levels.conditionText || sig.conditionText || '',
         status: 'PENDING',
         createdAt: Date.now(),
         closedAt: null, result: null, pnl: null, realR: null,
@@ -1754,8 +1941,66 @@
       render();
     }
 
+    /* ===== Self Tests ===== */
+    function runSelfTests() {
+      const results = [];
+      const check = (name, cond, detail = '') => results.push({ name, pass: !!cond, detail });
+
+      // 1. Toman normalization
+      check('تبدیل دلار ریالی (2,900,000) به تومان = 290,000', toTomanUSD('2,900,000') === 290000, 'got ' + toTomanUSD('2,900,000'));
+      check('دلار تومانی (290,000) دست‌نخورده بماند', toTomanUSD('290000') === 290000, 'got ' + toTomanUSD('290000'));
+      check('طلای ۱۸ (247,000,000 ریال) → 24,700,000 تومان', toTomanGold('247000000') === 24700000, 'got ' + toTomanGold('247000000'));
+      check('سکه امامی (2,500,000,000 ریال) → 250,000,000 تومان', toTomanCoin('2500000000', 24700000) === 250000000, 'got ' + toTomanCoin('2500000000', 24700000));
+
+      // 2. Gold/coin formula
+      const g = calcIranGoldFromWorld(3657, 290000);
+      check('طلای ۱۸ محاسبه‌ای با طلای 3657$ و دلار 290k بین 23M تا 27M', g.gold18 > 23000000 && g.gold18 < 27000000, `gold18=${g.gold18}`);
+      check('سکه امامی محاسبه‌ای بین 230M تا 270M', g.coin > 230000000 && g.coin < 270000000, `coin=${g.coin}`);
+
+      // 3. Order plans
+      const mock = { price: 100, atr: 2, support: 94, resistance: 106, ema20: 97, ema50: 95 };
+      const pbBuy = buildOrderPlan(mock, 'BUY', 'pullback');
+      check('Pullback BUY: ورود < قیمت فعلی و SL < ورود و TP1 > ورود و RR >= 2',
+        pbBuy && pbBuy.entry < 100 && pbBuy.sl < pbBuy.entry && pbBuy.tp1 > pbBuy.entry && pbBuy.rr >= 2,
+        pbBuy ? `entry=${fmtPrice(pbBuy.entry)} sl=${fmtPrice(pbBuy.sl)} rr=${pbBuy.rr.toFixed(2)}` : 'null');
+      const pbSell = buildOrderPlan(mock, 'SELL', 'pullback');
+      check('Pullback SELL: ورود > قیمت فعلی و SL > ورود و TP1 < ورود و RR >= 2',
+        pbSell && pbSell.entry > 100 && pbSell.sl > pbSell.entry && pbSell.tp1 < pbSell.entry && pbSell.rr >= 2,
+        pbSell ? `entry=${fmtPrice(pbSell.entry)} sl=${fmtPrice(pbSell.sl)} rr=${pbSell.rr.toFixed(2)}` : 'null');
+      const boBuy = buildOrderPlan(mock, 'BUY', 'breakout');
+      check('Breakout BUY: ورود > مقاومت (106) و SL < ورود', boBuy && boBuy.entry > 106 && boBuy.sl < boBuy.entry, boBuy ? `entry=${fmtPrice(boBuy.entry)}` : 'null');
+      const mkSell = buildOrderPlan(mock, 'SELL', 'market');
+      check('Market SELL: ورود = 100 و SL > 100 و TP1 < 100', mkSell && mkSell.entry === 100 && mkSell.sl > 100 && mkSell.tp1 < 100, mkSell ? `sl=${fmtPrice(mkSell.sl)}` : 'null');
+
+      // 4. Calendar logic
+      const oldCal = state.calendar;
+      state.calendar = [{ date: new Date(Date.now() + 3600 * 1000).toISOString(), impact: 'high', title: 'CPI', country: 'US' }];
+      const cal = calendarScore();
+      check('رویداد High در ۱ ساعت آینده → ریسک very_high و امتیاز 20', cal.risk === 'very_high' && cal.score === 20, `risk=${cal.risk}`);
+      state.calendar = oldCal;
+
+      // 5. News direction
+      check('News: rate cut → +1', newsDirection('Fed signals rate cut dovish') === 1);
+      check('News: rate hike → -1', newsDirection('Fed rate hike hawkish tightening') === -1);
+      check('News: attack → -1', newsDirection('Missile attack escalation in region') === -1);
+
+      const passed = results.filter(r => r.pass).length;
+      const allPass = passed === results.length;
+      toast(allPass ? `✅ همه تست‌ها پاس شد (${passed}/${results.length})` : `⚠️ ${passed}/${results.length} تست پاس شد`, allPass ? 'ok' : 'warn', 4000);
+      return results;
+    }
+
+    /* ===== Views ===== */
     function priceCard(ico, label, value, unit, showSub) {
-      const sub = showSub ? (state.iran.source === 'tgju' ? 'بازار آزاد (TGJU)' : 'نرخ مرجع/بازار') : (value ? new Date(state.metals.updated || Date.now()).toLocaleTimeString('fa-IR') : '—');
+      let sub = '—';
+      if (showSub) {
+        if (state.iran.source === 'tgju') sub = 'بازار آزاد (TGJU)';
+        else if (state.iran.source === 'crypto-exchange') sub = 'بازار آزاد (USDT/تومان)';
+        else if (state.iran.source === 'official-ref') sub = 'نرخ مرجع رسمی';
+        else sub = 'نامشخص';
+      } else if (value) {
+        sub = new Date(state.metals.updated || Date.now()).toLocaleTimeString('fa-IR');
+      }
       let val = '—';
       if (value) {
         if (unit === 'تومان') val = fmt(value, 0) + ' تومان';
@@ -1771,19 +2016,10 @@
     }
 
     function iranCalcRow() {
-      const gold = state.metals.gold, usdToman = state.iran.usd;
-      if (!gold && !state.iran.gold18 && !state.iran.coin) return '';
-      const oz = 31.1035;
-      let gold18 = state.iran.gold18;
-      let coin = state.iran.coin;
-      let isExact = !!(gold18 && coin);
-      if (!gold18 && gold && usdToman) {
-        gold18 = (gold * usdToman) / oz * 0.75;
-      }
-      if (!coin && gold && usdToman) {
-        coin = (gold * usdToman) / oz * 8.133;
-      }
+      const gold18 = state.iran.gold18;
+      const coin = state.iran.coin;
       if (!gold18 && !coin) return '';
+      const exact = state.iran.source === 'tgju';
       return `
         <div class="grid-stats two" style="margin-top:8px;">
           <div class="stat-card" style="--accent: var(--orange);">
@@ -1802,7 +2038,7 @@
           </div>
         </div>
         <div style="font-size:11px;color:var(--text-3);margin-top:6px;padding-right:4px;">
-          ${isExact ? 'منبع طلا/سکه: بازار آزاد (TGJU)' : 'محاسبه‌شده از طلای جهانی × دلار تومانی (تقریبی)'}
+          ${exact ? 'منبع طلا/سکه: بازار آزاد (TGJU)' : 'محاسبه‌شده از طلای جهانی × دلار آزاد تومانی'}
         </div>
       `;
     }
@@ -1814,7 +2050,7 @@
       const maxRiskAmt = acc.balance * acc.maxRisk;
       const freeRisk = Math.max(0, maxRiskAmt - openRisk);
       const activeSignals = state.signals.filter(s => s.signalType !== 'WAIT');
-      const bestSig = state.signals[0];
+      const bestSig = state.signals.find(s => s.signalType !== 'WAIT') || state.signals[0];
       const src = state.sources;
       const srcClass = (v) => v === 'ok' ? 'ok' : v === 'err' ? 'err' : 'warn';
       const srcLabel = (v) => v === 'ok' ? 'آنلاین' : v === 'err' ? 'قطع' : v === 'warn' ? 'ناپایدار' : 'در انتظار';
@@ -1827,7 +2063,7 @@
               <span>موتور تحلیل فعال</span>
             </div>
             <h1 class="hero-title">تحلیل هوشمند بازارهای مالی</h1>
-            <p class="hero-sub">ترکیب موتور تکنیکال چندتایم‌فریمی، تحلیل اخبار و تقویم اقتصادی برای صدور سیگنال‌های دقیق</p>
+            <p class="hero-sub">ترکیب موتور تکنیکال چندتایم‌فریمی، تحلیل اخبار و تقویم اقتصادی برای صدور سیگنال‌های شرطی دقیق</p>
             <div class="hero-actions">
               <button class="scan-btn ${state.scanning ? 'spinning' : ''}" id="scanBtn" ${state.scanning ? 'disabled' : ''}>
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
@@ -1916,12 +2152,41 @@
       `;
     }
 
-    function renderSignalCard(sig) {
+    function renderSignalCard(sig, custom = false) {
       const cls = sig.direction === 'BUY' ? 'buy' : sig.direction === 'SELL' ? 'sell' : 'wait';
       const typeCls = sig.signalType.includes('BUY') ? 'buy' : sig.signalType.includes('SELL') ? 'sell' : 'wait';
       const lv = sig.levels, pos = sig.position;
       const livePrice = sig.currentPrice != null ? sig.currentPrice : (lv ? lv.entry : null);
       const dirLabel = sig.direction === 'BUY' ? 'صعودی' : sig.direction === 'SELL' ? 'نزولی' : 'خنثی';
+
+      if (sig.signalType === 'WAIT' && !custom) {
+        return `
+          <div class="signal-card wait">
+            <div class="signal-head">
+              <div>
+                <div class="signal-symbol">
+                  ${sig.symbol}
+                  <span class="badge gray">${sig.timeframeUsed}</span>
+                  <span class="badge wait">جهت: ${dirLabel}</span>
+                </div>
+                <div class="signal-live">
+                  💹 قیمت لحظه‌ای: <strong>${fmtPrice(livePrice)}</strong>
+                  ${sig.atr ? `<span>• نوسان ATR: ${fmtPrice(sig.atr)}</span>` : ''}
+                </div>
+                <div class="signal-scores">
+                  <span>🎯 نهایی: <strong>${sig.finalScore}</strong></span>
+                  <span>📊 تکنیکال: <strong>${sig.techScore}</strong></span>
+                  <span>📰 اخبار: <strong>${sig.newsScore}</strong></span>
+                  <span>📅 تقویم: <strong>${sig.calendarScore}</strong></span>
+                </div>
+              </div>
+              <span class="signal-type wait">WAIT</span>
+            </div>
+            <div class="signal-reason">⏳ ورود فعلی توصیه نمی‌شود — ${sig.reason}</div>
+          </div>
+        `;
+      }
+
       return `
         <div class="signal-card ${cls}">
           <div class="signal-head">
@@ -1944,10 +2209,11 @@
             </div>
             <span class="signal-type ${typeCls}">${sig.signalType}</span>
           </div>
+          ${sig.scenario ? `<div class="signal-condition">🧭 سناریو: <strong>${sig.scenario}</strong></div>` : ''}
           ${lv ? `
             <div class="signal-grid">
               <div class="sig-cell"><div class="sig-cell-label">قیمت لحظه‌ای</div><div class="sig-cell-val">${fmtPrice(livePrice)}</div></div>
-              <div class="sig-cell"><div class="sig-cell-label">ورود پیشنهادی</div><div class="sig-cell-val">${fmtPrice(lv.entry)}</div></div>
+              <div class="sig-cell"><div class="sig-cell-label">${sig.signalType.includes('LIMIT') || sig.signalType.includes('STOP') ? 'ورود شرطی' : 'ورود'}</div><div class="sig-cell-val">${fmtPrice(lv.entry)}</div></div>
               <div class="sig-cell"><div class="sig-cell-label">حد ضرر</div><div class="sig-cell-val sell">${fmtPrice(lv.sl)}</div></div>
               <div class="sig-cell"><div class="sig-cell-label">هدف ۱</div><div class="sig-cell-val buy">${fmtPrice(lv.tp1)}</div></div>
             </div>
@@ -1963,39 +2229,81 @@
               <span>⚠️ ریسک: <strong>$${fmt(pos.risk, 2)}</strong></span>
             </div>
           ` : `<div class="signal-reason">سطوح معامله نامعتبر</div>`}
-          <div class="signal-reason">📌 وضعیت: <strong>${sig.signalType}</strong> — ${sig.reason}</div>
+          ${sig.conditionText ? `<div class="signal-condition">📌 شرط فعال‌سازی: ${sig.conditionText}</div>` : ''}
+          <div class="signal-reason">🔎 وضعیت: <strong>${sig.signalType}</strong> — ${sig.reason}</div>
           <div class="signal-actions">
-            ${sig.canAct && lv ? `<button class="btn btn-primary btn-sm" data-register="${sig.symbolFull}">📝 ثبت سفارش</button>` : ''}
-            <button class="btn btn-ghost btn-sm" data-copy="${sig.symbolFull}">📋 کپی جزئیات</button>
+            ${(sig.canAct || custom) && lv ? `<button class="btn btn-primary btn-sm" data-register="${custom ? 'custom' : sig.symbolFull}">📝 ثبت سفارش</button>` : ''}
+            <button class="btn btn-ghost btn-sm" data-copy="${custom ? 'custom' : sig.symbolFull}">📋 کپی جزئیات</button>
           </div>
         </div>
       `;
     }
 
     function viewSignals() {
+      const customCard = `
+        <div class="card" style="margin-bottom:14px;">
+          <h2 class="section-title" style="margin-top:0;">تحلیل سفارشی و سناریوی شرطی</h2>
+          <div class="form-grid cols3">
+            <div class="form-group">
+              <label>دارایی</label>
+              <select id="customSymbol">
+                ${SYMBOLS.map(s => `<option value="${s.sym}">${s.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>سناریو</label>
+              <select id="customStrategy">
+                <option value="pullback">اصلاح و ریتریس (Pullback Limit)</option>
+                <option value="breakout">شکست سطح (Breakout Stop)</option>
+                <option value="market">ورود لحظه‌ای (Market)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>جهت</label>
+              <select id="customDirection">
+                <option value="auto">تشخیص خودکار (تکنیکال)</option>
+                <option value="BUY">خرید (BUY)</option>
+                <option value="SELL">فروش (SELL)</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-primary" id="customAnalyzeBtn">🎯 محاسبه سفارش سفارشی</button>
+            <span style="font-size:11.5px;color:var(--text-3);">برای مثال: سفارش Limit روی ناحیه اصلاح/حمایت با SL و TP دقیق</span>
+          </div>
+          <div id="customResult" style="margin-top:14px;">
+            ${state.customPlan ? renderSignalCard(state.customPlan, true) : ''}
+          </div>
+        </div>
+      `;
+
       const legend = `
         <div class="legend-box">
           <div class="legend-row">
             <strong style="color:var(--text);">راهنما:</strong>
             <span class="legend-item"><span class="legend-bar green"></span> نوار سبز = جهت صعودی (BUY)</span>
             <span class="legend-item"><span class="legend-bar red"></span> نوار قرمز = جهت نزولی (SELL)</span>
-            <span class="legend-item"><span class="legend-bar orange"></span> نوار نارنجی = خنثی (WAIT)</span>
+            <span class="legend-item"><span class="legend-bar orange"></span> نوار نارنجی = خنثی / WAIT</span>
           </div>
           <div style="font-size:11.5px;color:var(--text-3);">
-            برچسب کنار نماد نشان‌دهنده دستور نهایی است: NOW اجرایی، LIMIT/STOP شرطی، WAIT صبر (به‌دلیل امتیاز &lt; ۶۰، R:R کم، خبر مهم نزدیک یا پر بودن ریسک باز).
+            اگر برچسب <strong>WAIT</strong> باشد، هیچ سطح ورود/SL/TP نمایش داده نمی‌شود چون فعلاً ورود توصیه نمی‌شود (امتیاز &lt; ۶۰، خبر High نزدیک، یا پر بودن سقف ریسک). برای سفارش شرطی روی اصلاح/شکست، از «تحلیل سفارشی» بالا استفاده کن.
           </div>
         </div>
       `;
-      if (!state.signals.length) return legend + emptyView('🎯', 'هنوز سیگنالی تولید نشده', 'دکمه «شروع اسکن کامل» را در داشبورد بزنید یا از دکمه شناور پایین استفاده کنید.');
-      return legend + `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap;">
-          <div style="font-size:13px;color:var(--text-2);">${state.signals.length} سیگنال یافت شد</div>
-          <button class="btn btn-primary" id="scanBtn2" ${state.scanning ? 'disabled' : ''}>
-            ${state.scanning ? '<span class="spinner"></span> در حال اسکن...' : '🚀 اسکن مجدد'}
-          </button>
-        </div>
-        ${state.signals.map(sig => renderSignalCard(sig)).join('')}
-      `;
+
+      const list = !state.signals.length
+        ? emptyView('🎯', 'هنوز سیگنالی تولید نشده', 'دکمه «شروع اسکن کامل» را بزنید یا از تحلیل سفارشی بالا استفاده کنید.')
+        : `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap;">
+            <div style="font-size:13px;color:var(--text-2);">${state.signals.length} سیگنال یافت شد</div>
+            <button class="btn btn-primary" id="scanBtn2" ${state.scanning ? 'disabled' : ''}>
+              ${state.scanning ? '<span class="spinner"></span> در حال اسکن...' : '🚀 اسکن مجدد'}
+            </button>
+          </div>
+          ${state.signals.map(sig => renderSignalCard(sig)).join('')}
+        `;
+
+      return customCard + legend + list;
     }
 
     function statusLabel(s) {
@@ -2017,6 +2325,7 @@
             </div>
             <span class="badge ${statusColor(o.status)}">${statusLabel(o.status)}</span>
           </div>
+          ${o.scenario ? `<div class="signal-condition" style="margin-bottom:8px;">🧭 ${o.scenario}</div>` : ''}
           <div class="order-details">
             <div class="sig-cell"><div class="sig-cell-label">ورود</div><div class="sig-cell-val">${fmtPrice(o.entry)}</div></div>
             <div class="sig-cell"><div class="sig-cell-label">حد ضرر</div><div class="sig-cell-val sell">${fmtPrice(o.sl)}</div></div>
@@ -2093,7 +2402,7 @@
       const upcoming = state.calendar
         .filter(e => new Date(e.date).getTime() >= now - 3600 * 1000)
         .sort((a, b) => new Date(a.date) - new Date(b.date))
-        .slice(0, 40);
+        .slice(0, 60);
       const fmtTehran = new Intl.DateTimeFormat('fa-IR', {
         timeZone: 'Asia/Tehran', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
       });
@@ -2170,6 +2479,7 @@
 
     function viewSettings() {
       const a = state.account;
+      const tests = state.lastTests || null;
       return `
         <div class="card">
           <h2 class="section-title" style="margin-top:0;">تنظیمات حساب</h2>
@@ -2205,8 +2515,15 @@
             <button class="btn btn-primary" id="saveSettingsBtn">💾 ذخیره</button>
             <button class="btn btn-ghost" id="exportBtn">📤 پشتیبان‌گیری</button>
             <button class="btn btn-ghost" id="importBtn">📥 بازیابی</button>
+            <button class="btn btn-ghost" id="selfTestBtn">🧪 اجرای تست‌های سلامت</button>
             <input type="file" id="importFile" accept=".json" style="display:none;">
           </div>
+          ${tests ? `
+            <div style="margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--card-2);font-size:12px;">
+              <div style="font-weight:700;margin-bottom:6px;">نتیجه تست‌ها: ${tests.filter(t => t.pass).length}/${tests.length} پاس</div>
+              ${tests.map(t => `<div style="color:${t.pass ? 'var(--green-2)' : 'var(--red-2)'};">${t.pass ? '✅' : '❌'} ${t.name} ${t.detail ? `(${t.detail})` : ''}</div>`).join('')}
+            </div>
+          ` : ''}
         </div>
         <div class="card">
           <h2 class="section-title" style="margin-top:0;">قوانین برنامه</h2>
@@ -2215,7 +2532,7 @@
             <li>✅ مجموع ریسک باز نباید از ${fmtPct(a.maxRisk)} بیشتر شود.</li>
             <li>✅ حداقل R:R برای ورود ${a.minRR} است.</li>
             <li>✅ حداکثر ${a.maxOpenTrades} معامله باز همزمان.</li>
-            <li>⚠️ در ۲ ساعت پیش از رویدادهای اقتصادی مهم (High) هیچ سیگنالی صادر نمی‌شود.</li>
+            <li>⚠️ در ۲ ساعت پیش از رویدادهای اقتصادی مهم (High) سیگنال ورود صادر نمی‌شود.</li>
             <li>⚠️ سفارش‌ها فقط پیشنهاد هستند و باید دستی در صرافی ثبت شوند.</li>
             <li>⚠️ این برنامه مشاوره مالی نیست — مسئولیت با کاربر است.</li>
           </ul>
@@ -2247,19 +2564,75 @@
       attachHandlers();
     }
 
+    async function runCustomAnalyze() {
+      const sym = $('#customSymbol')?.value || 'BTCUSDT';
+      const strat = $('#customStrategy')?.value || 'pullback';
+      const forcedDir = $('#customDirection')?.value || 'auto';
+      const box = $('#customResult');
+      if (box) box.innerHTML = `<div class="empty" style="padding:24px;"><span class="spinner"></span> در حال تحلیل ${sym.replace('USDT','')}...</div>`;
+      try {
+        const { mtf, primary, results } = await fetchAndScoreSymbol(sym);
+        if (!primary) {
+          if (box) box.innerHTML = `<div class="empty">داده کافی برای ${sym} دریافت نشد</div>`;
+          return;
+        }
+        let direction = forcedDir;
+        if (direction === 'auto') {
+          direction = mtf.direction !== 'NEUTRAL' ? mtf.direction : (primary.bull >= primary.bear ? 'BUY' : 'SELL');
+        }
+        const plan = buildOrderPlan(primary, direction, strat);
+        const pos = plan ? calcPosition(plan.entry, plan.sl) : null;
+        const newsS = newsScoreForDirection(sym, direction);
+        const calS = calendarScore();
+        const dq = mtf.coverage * 100;
+        const techScore = mtf.direction === direction ? mtf.score : Math.min(primary.score, 100);
+        const finalScore = techScore * 0.50 + newsS.score * 0.25 + calS.score * 0.15 + dq * 0.10;
+        const custom = {
+          symbol: sym.replace('USDT', ''),
+          symbolFull: sym,
+          direction,
+          signalType: plan ? plan.orderType : 'WAIT',
+          reason: `تحلیل سفارشی (${strat}) — امتیاز تخمینی ${finalScore.toFixed(1)}`,
+          canAct: !!plan,
+          finalScore: +finalScore.toFixed(1),
+          techScore: +techScore.toFixed(1),
+          newsScore: newsS.score,
+          calendarScore: calS.score,
+          currentPrice: primary.price,
+          atr: primary.atr,
+          levels: plan,
+          position: pos,
+          scenario: plan?.scenario || '',
+          conditionText: plan?.conditionText || '',
+          timeframeUsed: results['4h'] ? '4h' : '1h',
+          timestamp: Date.now(),
+        };
+        state.customPlan = custom;
+        if (box) box.innerHTML = renderSignalCard(custom, true);
+        attachHandlers();
+      } catch (e) {
+        if (box) box.innerHTML = `<div class="empty">خطا در تحلیل سفارشی</div>`;
+      }
+    }
+
     function attachHandlers() {
       $$('#scanBtn, #scanBtn2, #fabScan').forEach(b => { if (b) b.onclick = runFullScan; });
 
+      const cab = $('#customAnalyzeBtn');
+      if (cab) cab.onclick = runCustomAnalyze;
+
       $$('[data-register]').forEach(b => {
         b.onclick = () => {
-          const sig = state.signals.find(s => s.symbolFull === b.dataset.register);
+          const key = b.dataset.register;
+          const sig = key === 'custom' ? state.customPlan : state.signals.find(s => s.symbolFull === key);
           if (sig) registerOrder(sig);
         };
       });
 
       $$('[data-copy]').forEach(b => {
         b.onclick = () => {
-          const sig = state.signals.find(s => s.symbolFull === b.dataset.copy);
+          const key = b.dataset.copy;
+          const sig = key === 'custom' ? state.customPlan : state.signals.find(s => s.symbolFull === key);
           if (!sig) return;
           const live = sig.currentPrice ?? sig.levels?.entry;
           const text = `📊 ${sig.symbol} — ${sig.signalType}
@@ -2270,7 +2643,8 @@
 هدف ۲: ${fmtPrice(sig.levels.tp2)}
 هدف ۳: ${fmtPrice(sig.levels.tp3)}
 R:R: ${fmt(sig.levels.rr, 2)}
-امتیاز: ${sig.finalScore}`;
+سناریو: ${sig.scenario || ''}
+شرط: ${sig.conditionText || ''}`;
           if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('کپی شد', 'ok'));
         };
       });
@@ -2303,6 +2677,12 @@ R:R: ${fmt(sig.levels.rr, 2)}
         };
         saveLS(LS.account, state.account);
         toast('تنظیمات ذخیره شد', 'ok');
+        render();
+      };
+
+      const stb = $('#selfTestBtn');
+      if (stb) stb.onclick = () => {
+        state.lastTests = runSelfTests();
         render();
       };
 
