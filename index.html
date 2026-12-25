@@ -1,2966 +1,496 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#070b14">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Trading v5">
-  <title>AI Trading Analyst v5</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html {
-      color-scheme: dark;
-      background-color: #070b14;
-      height: 100%;
-      scroll-behavior: smooth;
-      -webkit-text-size-adjust: 100%;
-    }
-    :root {
-      --bg: #070b14;
-      --bg-2: #0a0f1c;
-      --card: #111827;
-      --card-2: #1a2234;
-      --card-3: #212b42;
-      --border: #1f2a3f;
-      --border-2: #2a3852;
-      --text: #f1f5fb;
-      --text-2: #94a3b8;
-      --text-3: #64748b;
-      --green: #10b981;
-      --green-2: #34d399;
-      --green-dark: #059669;
-      --red: #ef4444;
-      --red-2: #f87171;
-      --orange: #f59e0b;
-      --blue: #3b82f6;
-      --purple: #8b5cf6;
-      --shadow-sm: 0 1px 3px rgba(0,0,0,.4);
-      --shadow: 0 6px 20px rgba(0,0,0,.5);
-      --shadow-lg: 0 16px 48px rgba(0,0,0,.65);
-      --radius: 16px;
-      --radius-sm: 10px;
-      --radius-xs: 8px;
-      --ease: cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    [data-theme="light"] {
-      --bg: #f1f5f9;
-      --bg-2: #e8eef6;
-      --card: #ffffff;
-      --card-2: #f5f8fc;
-      --card-3: #e9eef6;
-      --border: #dde5ef;
-      --border-2: #c8d3e0;
-      --text: #0c1420;
-      --text-2: #475569;
-      --text-3: #94a3b8;
-      --shadow-sm: 0 1px 3px rgba(15,23,42,.08);
-      --shadow: 0 6px 20px rgba(15,23,42,.12);
-      --shadow-lg: 0 16px 48px rgba(15,23,42,.18);
-    }
-    body {
-      font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-      font-size: 14px;
-      line-height: 1.7;
-      background-color: var(--bg);
-      color: var(--text);
-      direction: rtl;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      overflow-x: hidden;
-      min-height: 100vh;
-      transition: background-color .3s ease, color .3s ease;
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
-    a { color: inherit; text-decoration: none; }
-    img, svg { display: block; max-width: 100%; }
-
-    .sidebar {
-      position: fixed;
-      top: 0; right: 0;
-      width: 260px; height: 100vh;
-      background: linear-gradient(180deg, #0d1524 0%, #080d18 100%);
-      border-left: 1px solid var(--border);
-      display: flex; flex-direction: column;
-      padding: calc(20px + env(safe-area-inset-top)) 16px 16px;
-      z-index: 60;
-      transition: transform .35s var(--ease);
-      box-shadow: -4px 0 32px rgba(0,0,0,.4);
-      overflow-y: auto;
-    }
-    [data-theme="light"] .sidebar {
-      background: linear-gradient(180deg, #ffffff 0%, #f5f8fc 100%);
-      box-shadow: -4px 0 32px rgba(15,23,42,.08);
-    }
-    .brand {
-      display: flex; align-items: center; gap: 12px;
-      padding: 4px 6px 18px;
-      margin-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-    .brand-icon {
-      width: 44px; height: 44px; border-radius: 12px;
-      background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
-      color: #fff;
-      display: grid; place-items: center;
-      box-shadow: 0 8px 24px rgba(16,185,129,.45), 0 0 0 1px rgba(255,255,255,.1) inset;
-      flex-shrink: 0;
-    }
-    .brand-name { font-size: 15px; font-weight: 800; color: var(--text); letter-spacing: -.01em; }
-    .brand-sub { font-size: 10.5px; color: var(--text-3); letter-spacing: .04em; text-transform: uppercase; font-weight: 600; }
-    .nav { display: flex; flex-direction: column; gap: 3px; flex: 1; margin-top: 10px; }
-    .nav-item {
-      display: flex; align-items: center; gap: 11px;
-      padding: 11px 12px;
-      border-radius: var(--radius-xs);
-      color: var(--text-2);
-      font-size: 13.5px; font-weight: 500;
-      cursor: pointer;
-      position: relative;
-      transition: all .18s var(--ease);
-    }
-    .nav-item:hover { background: var(--card-2); color: var(--text); }
-    .nav-item.active {
-      background: linear-gradient(90deg, rgba(16,185,129,.16), rgba(16,185,129,.02));
-      color: var(--green-2);
-    }
-    .nav-item.active::before {
-      content: '';
-      position: absolute;
-      right: 0; top: 22%; bottom: 22%;
-      width: 3px;
-      background: var(--green);
-      border-radius: 2px 0 0 2px;
-      box-shadow: 0 0 12px var(--green);
-    }
-    .nav-ico { flex-shrink: 0; }
-    .theme-toggle {
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 10px 12px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-xs);
-      color: var(--text-2);
-      font-size: 12.5px; font-weight: 600;
-      cursor: pointer;
-      margin-top: 12px;
-      transition: all .18s var(--ease);
-    }
-    .theme-toggle:hover { background: var(--card-3); color: var(--text); border-color: var(--border-2); }
-    .sidebar-backdrop {
-      display: none;
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,.65);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      z-index: 55;
-    }
-    .sidebar-backdrop.show { display: block; }
-
-    .main-wrap {
-      margin-right: 260px;
-      min-height: 100vh;
-      display: flex; flex-direction: column;
-    }
-    .topbar {
-      position: sticky; top: 0; z-index: 40;
-      display: flex; align-items: center; gap: 14px;
-      padding: calc(12px + env(safe-area-inset-top)) 24px 12px;
-      background: rgba(7, 11, 20, .85);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      border-bottom: 1px solid var(--border);
-    }
-    [data-theme="light"] .topbar { background: rgba(241,245,249,.88); }
-    .page-title { font-size: 17px; font-weight: 800; flex: 1; letter-spacing: -.01em; color: var(--text); }
-    .clock-wrap {
-      display: flex; align-items: center; gap: 7px;
-      padding: 6px 12px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      color: var(--text-2);
-    }
-    .clock {
-      font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
-      font-size: 12.5px; font-weight: 700;
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-    .menu-btn {
-      display: none;
-      align-items: center; justify-content: center;
-      width: 40px; height: 40px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      cursor: pointer;
-    }
-    .view {
-      flex: 1;
-      max-width: 1320px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 20px 24px 110px;
-    }
-    .footer {
-      padding: 16px 24px;
-      text-align: center;
-      font-size: 11.5px;
-      color: var(--text-3);
-      border-top: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
-    }
-    .footer-sep { opacity: .4; }
-
-    .hero {
-      position: relative;
-      overflow: hidden;
-      border-radius: 22px;
-      padding: 30px 26px;
-      margin-bottom: 22px;
-      background:
-        radial-gradient(circle at 15% 20%, rgba(16,185,129,.28), transparent 55%),
-        radial-gradient(circle at 85% 80%, rgba(59,130,246,.22), transparent 55%),
-        linear-gradient(135deg, #0c1628 0%, #142038 50%, #0a1220 100%);
-      border: 1px solid rgba(16,185,129,.25);
-      box-shadow: 0 20px 56px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.04) inset;
-      min-height: 250px;
-    }
-    [data-theme="light"] .hero {
-      background: linear-gradient(135deg, #1e293b 0%, #334155 55%, #0f172a 100%);
-      border-color: rgba(16,185,129,.4);
-    }
-    .hero::before {
-      content: '';
-      position: absolute; inset: 0;
-      background-image:
-        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
-      background-size: 38px 38px;
-      pointer-events: none;
-    }
-    .hero-content {
-      position: relative; z-index: 2;
-      display: flex; flex-direction: column; gap: 16px;
-      max-width: 620px;
-    }
-    .hero-badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px;
-      background: rgba(16,185,129,.15);
-      border: 1px solid rgba(16,185,129,.35);
-      color: var(--green-2);
-      border-radius: 20px;
-      font-size: 11.5px; font-weight: 700;
-      width: fit-content;
-      backdrop-filter: blur(8px);
-    }
-    .hero-badge-dot {
-      width: 7px; height: 7px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 12px var(--green);
-      animation: pulseDot 2s infinite;
-    }
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: .45; transform: scale(1.4); }
-    }
-    .hero-title {
-      font-size: 28px; font-weight: 800;
-      color: #fff;
-      letter-spacing: -.025em;
-      line-height: 1.25;
-      text-shadow: 0 4px 24px rgba(0,0,0,.4);
-    }
-    .hero-sub {
-      font-size: 13.5px;
-      color: #94a3b8;
-      line-height: 1.75;
-      max-width: 500px;
-    }
-    .hero-actions {
-      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-      margin-top: 4px;
-    }
-    .scan-btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      height: 54px;
-      padding: 0 28px;
-      background: linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%);
-      color: #fff;
-      border: none;
-      border-radius: 14px;
-      font-family: inherit;
-      font-size: 15px; font-weight: 800;
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 10px 28px rgba(16,185,129,.5), 0 0 0 1px rgba(255,255,255,.15) inset;
-      transition: all .22s var(--ease);
-      white-space: nowrap;
-    }
-    .scan-btn::before {
-      content: '';
-      position: absolute; top: 0; left: -100%;
-      width: 100%; height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent);
-      transition: left .7s var(--ease);
-    }
-    .scan-btn:hover::before { left: 100%; }
-    .scan-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 36px rgba(16,185,129,.6), 0 0 0 1px rgba(255,255,255,.2) inset;
-    }
-    .scan-btn:active { transform: translateY(0); }
-    .scan-btn:disabled { opacity: .65; cursor: not-allowed; transform: none; }
-    .scan-btn svg { flex-shrink: 0; }
-    .scan-btn.spinning svg { animation: spin 1s linear infinite; }
-    .hero-meta {
-      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-      font-size: 12px; color: #64748b;
-    }
-    .hero-meta-item { display: inline-flex; align-items: center; gap: 5px; }
-    .hero-meta-item strong { color: #cbd5e1; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .hero-chart {
-      position: absolute; left: 0; right: 0; bottom: 0;
-      width: 100%; height: 130px;
-      opacity: .5; pointer-events: none; z-index: 1;
-    }
-
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-family: inherit;
-      font-size: 13px; font-weight: 700;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: all .18s var(--ease);
-      white-space: nowrap;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(16,185,129,.4);
-    }
-    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(16,185,129,.5); }
-    .btn-primary:disabled { opacity: .55; cursor: not-allowed; transform: none; }
-    .btn-ghost {
-      background: var(--card-2);
-      color: var(--text);
-      border-color: var(--border);
-    }
-    .btn-ghost:hover { background: var(--card-3); border-color: var(--border-2); }
-    .btn-danger { background: var(--red); color: #fff; }
-    .btn-danger:hover { background: #dc2626; }
-    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
-
-    .section-title {
-      font-size: 14px; font-weight: 800;
-      margin: 24px 0 12px;
-      display: flex; align-items: center; gap: 10px;
-      color: var(--text);
-    }
-    .section-title::before {
-      content: '';
-      width: 4px; height: 18px;
-      background: linear-gradient(180deg, var(--green) 0%, var(--green-2) 100%);
-      border-radius: 2px;
-      box-shadow: 0 0 10px rgba(16,185,129,.6);
-    }
-    .section-title:first-child { margin-top: 0; }
-
-    .grid-stats {
-      display: grid; gap: 12px;
-      grid-template-columns: repeat(4, 1fr);
-      margin-bottom: 8px;
-    }
-    .grid-stats.three { grid-template-columns: repeat(3, 1fr); }
-    .grid-stats.two { grid-template-columns: repeat(2, 1fr); }
-    .stat-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      display: flex; align-items: center; gap: 12px;
-      position: relative; overflow: hidden;
-      box-shadow: var(--shadow-sm);
-      transition: all .22s var(--ease);
-    }
-    .stat-card::before {
-      content: '';
-      position: absolute; top: 0; left: 0; right: 0; height: 2px;
-      background: linear-gradient(90deg, transparent, var(--accent, var(--green)), transparent);
-      opacity: 0; transition: opacity .3s;
-    }
-    .stat-card:hover { transform: translateY(-3px); border-color: var(--border-2); box-shadow: var(--shadow); }
-    .stat-card:hover::before { opacity: 1; }
-    .stat-icon {
-      width: 44px; height: 44px; border-radius: 12px;
-      display: grid; place-items: center;
-      font-size: 20px; flex-shrink: 0;
-    }
-    .stat-icon.green { background: linear-gradient(135deg, rgba(16,185,129,.22), rgba(16,185,129,.06)); color: var(--green); }
-    .stat-icon.red { background: linear-gradient(135deg, rgba(239,68,68,.22), rgba(239,68,68,.06)); color: var(--red); }
-    .stat-icon.orange { background: linear-gradient(135deg, rgba(245,158,11,.22), rgba(245,158,11,.06)); color: var(--orange); }
-    .stat-icon.blue { background: linear-gradient(135deg, rgba(59,130,246,.22), rgba(59,130,246,.06)); color: var(--blue); }
-    .stat-icon.purple { background: linear-gradient(135deg, rgba(139,92,246,.22), rgba(139,92,246,.06)); color: var(--purple); }
-    .stat-info { min-width: 0; flex: 1; }
-    .stat-label { font-size: 11.5px; color: var(--text-3); margin-bottom: 3px; font-weight: 600; }
-    .stat-value {
-      font-size: 18px; font-weight: 800; color: var(--text);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.25;
-    }
-
-    .sources-grid {
-      display: grid; gap: 10px;
-      grid-template-columns: repeat(3, 1fr);
-      margin-bottom: 8px;
-    }
-    .source-item {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 12px 13px;
-      display: flex; align-items: center; gap: 10px;
-      font-size: 12.5px;
-    }
-    .source-dot {
-      width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; position: relative;
-    }
-    .source-dot.ok { background: var(--green); box-shadow: 0 0 10px var(--green); }
-    .source-dot.err { background: var(--red); box-shadow: 0 0 10px var(--red); }
-    .source-dot.warn { background: var(--orange); box-shadow: 0 0 10px var(--orange); }
-    .source-name { flex: 1; color: var(--text-2); font-weight: 600; }
-    .source-status { font-size: 11px; color: var(--text-3); font-weight: 600; }
-
-    .price-grid {
-      display: grid; gap: 12px;
-      grid-template-columns: repeat(4, 1fr);
-      margin-bottom: 8px;
-    }
-    .price-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      display: flex; flex-direction: column; gap: 10px;
-      box-shadow: var(--shadow-sm);
-      transition: all .22s var(--ease);
-    }
-    .price-card:hover { transform: translateY(-3px); border-color: var(--border-2); box-shadow: var(--shadow); }
-    .price-head {
-      display: flex; align-items: center; justify-content: space-between;
-      font-size: 12px; color: var(--text-2); font-weight: 600;
-    }
-    .price-ico { font-size: 22px; }
-    .price-val {
-      font-size: 17px; font-weight: 800; color: var(--text);
-      font-variant-numeric: tabular-nums; letter-spacing: -.02em;
-    }
-    .price-sub { font-size: 10.5px; color: var(--text-3); font-weight: 500; }
-
-    .signal-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-right: 4px solid var(--text-3);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 12px;
-      box-shadow: var(--shadow-sm);
-      transition: all .22s var(--ease);
-    }
-    .signal-card:hover { border-color: var(--border-2); box-shadow: var(--shadow); }
-    .signal-card.buy { border-right-color: var(--green); background: linear-gradient(90deg, var(--card) 0%, rgba(16,185,129,.05) 75%, var(--card) 100%); }
-    .signal-card.sell { border-right-color: var(--red); background: linear-gradient(90deg, var(--card) 0%, rgba(239,68,68,.05) 75%, var(--card) 100%); }
-    .signal-card.wait { border-right-color: var(--orange); }
-    .signal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-    .signal-symbol { font-size: 16px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .signal-live {
-      margin-top: 4px;
-      font-size: 12px;
-      color: var(--text-2);
-      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-    }
-    .signal-live strong { color: var(--text); font-variant-numeric: tabular-nums; }
-    .signal-scores { font-size: 11px; color: var(--text-3); margin-top: 5px; display: flex; gap: 10px; flex-wrap: wrap; }
-    .signal-scores strong { color: var(--text); }
-    .signal-type {
-      padding: 5px 12px; border-radius: 20px;
-      font-size: 11.5px; font-weight: 800; white-space: nowrap;
-    }
-    .signal-type.buy { background: rgba(16,185,129,.2); color: var(--green-2); border: 1px solid rgba(16,185,129,.35); }
-    .signal-type.sell { background: rgba(239,68,68,.2); color: var(--red-2); border: 1px solid rgba(239,68,68,.35); }
-    .signal-type.wait { background: rgba(245,158,11,.16); color: var(--orange); border: 1px solid rgba(245,158,11,.3); }
-    .signal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
-    .sig-cell { background: var(--card-2); border-radius: 9px; padding: 9px 10px; }
-    .sig-cell-label { font-size: 10.5px; color: var(--text-3); margin-bottom: 3px; font-weight: 600; }
-    .sig-cell-val { font-size: 13px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
-    .sig-cell-val.buy { color: var(--green-2); }
-    .sig-cell-val.sell { color: var(--red-2); }
-    .signal-meta {
-      display: flex; flex-wrap: wrap; gap: 12px;
-      font-size: 11.5px; color: var(--text-2);
-      margin-bottom: 10px; padding: 9px 12px;
-      background: var(--card-2); border-radius: 9px; border: 1px solid var(--border);
-    }
-    .signal-meta strong { color: var(--text); }
-    .signal-reason {
-      font-size: 12px; color: var(--text-2);
-      margin-bottom: 10px; padding: 8px 12px;
-      background: rgba(59,130,246,.08);
-      border-right: 3px solid var(--blue);
-      border-radius: 0 8px 8px 0;
-      line-height: 1.65;
-    }
-    .signal-condition {
-      font-size: 12px; color: var(--text-2);
-      margin-bottom: 10px; padding: 9px 12px;
-      background: rgba(16,185,129,.07);
-      border-right: 3px solid var(--green);
-      border-radius: 0 8px 8px 0;
-      line-height: 1.65;
-    }
-    .signal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-    .legend-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      font-size: 12px;
-      color: var(--text-2);
-      display: flex; flex-direction: column; gap: 6px;
-    }
-    .legend-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
-    .legend-bar { width: 6px; height: 16px; border-radius: 3px; }
-    .legend-bar.green { background: var(--green); }
-    .legend-bar.red { background: var(--red); }
-    .legend-bar.orange { background: var(--orange); }
-
-    .warn-banner {
-      background: rgba(245,158,11,.12);
-      border: 1px solid rgba(245,158,11,.4);
-      border-right: 4px solid var(--orange);
-      border-radius: var(--radius-sm);
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      font-size: 12.5px;
-      color: var(--text);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    }
-
-    .order-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-right: 4px solid var(--blue);
-      border-radius: var(--radius);
-      padding: 15px;
-      margin-bottom: 10px;
-      box-shadow: var(--shadow-sm);
-    }
-    .order-card.buy { border-right-color: var(--green); }
-    .order-card.sell { border-right-color: var(--red); }
-    .order-card.closed { opacity: .85; border-right-color: var(--text-3); }
-    .order-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-    .order-symbol { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .order-date { font-size: 11px; color: var(--text-3); margin-top: 3px; }
-    .order-details { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
-    .order-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-
-    .badge {
-      display: inline-flex; align-items: center;
-      padding: 3px 8px; border-radius: 8px;
-      font-size: 10.5px; font-weight: 700; white-space: nowrap;
-    }
-    .badge.green { background: rgba(16,185,129,.16); color: var(--green-2); border: 1px solid rgba(16,185,129,.28); }
-    .badge.red { background: rgba(239,68,68,.16); color: var(--red-2); border: 1px solid rgba(239,68,68,.28); }
-    .badge.orange { background: rgba(245,158,11,.16); color: var(--orange); border: 1px solid rgba(245,158,11,.28); }
-    .badge.blue { background: rgba(59,130,246,.16); color: var(--blue); border: 1px solid rgba(59,130,246,.28); }
-    .badge.gray { background: var(--card-2); color: var(--text-2); border: 1px solid var(--border); }
-
-    .news-item {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 13px 15px;
-      margin-bottom: 8px;
-      display: flex; gap: 12px; align-items: flex-start;
-    }
-    .news-dir { width: 4px; align-self: stretch; border-radius: 2px; flex-shrink: 0; background: var(--text-3); }
-    .news-dir.pos { background: var(--green); }
-    .news-dir.neg { background: var(--red); }
-    .news-body { flex: 1; min-width: 0; }
-    .news-title { font-size: 13.5px; font-weight: 600; color: var(--text); display: block; margin-bottom: 6px; line-height: 1.55; }
-    .news-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--text-3); }
-
-    .cal-wrap {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow-x: auto;
-      box-shadow: var(--shadow-sm);
-    }
-    .cal-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    .cal-table thead { background: var(--card-2); }
-    .cal-table th {
-      text-align: right; padding: 12px 10px;
-      font-size: 11.5px; font-weight: 800; color: var(--text-2);
-      border-bottom: 1px solid var(--border); white-space: nowrap;
-    }
-    .cal-table td { padding: 11px 10px; border-bottom: 1px solid var(--border); color: var(--text); }
-    .cal-table tbody tr:last-child td { border-bottom: none; }
-    .impact-high { color: var(--red-2); font-weight: 800; }
-    .impact-medium { color: var(--orange); font-weight: 700; }
-    .impact-low { color: var(--text-3); }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 14px;
-      box-shadow: var(--shadow-sm);
-    }
-    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-    .form-grid.cols3 { grid-template-columns: repeat(3, 1fr); }
-    .form-group { display: flex; flex-direction: column; gap: 6px; }
-    .form-group label { font-size: 12.5px; color: var(--text-2); font-weight: 700; }
-    .form-group input, .form-group select {
-      padding: 12px 14px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 16px;
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-    }
-    @media (min-width: 601px) {
-      .form-group input, .form-group select { font-size: 13.5px; }
-    }
-    .form-group input:focus, .form-group select:focus {
-      outline: none;
-      border-color: var(--green);
-      box-shadow: 0 0 0 3px rgba(16,185,129,.15);
-    }
-    .form-help { font-size: 11px; color: var(--text-3); }
-
-    .empty {
-      text-align: center;
-      padding: 54px 20px;
-      color: var(--text-3);
-      font-size: 13.5px;
-      background: var(--card);
-      border: 1px dashed var(--border-2);
-      border-radius: var(--radius);
-    }
-    .empty-ico { font-size: 50px; margin-bottom: 12px; opacity: .4; }
-    .empty-title { font-weight: 800; color: var(--text); margin-bottom: 6px; font-size: 15px; }
-
-    .fab {
-      position: fixed;
-      bottom: calc(20px + env(safe-area-inset-bottom));
-      left: 20px;
-      z-index: 45;
-      display: flex; align-items: center; gap: 9px;
-      height: 54px;
-      padding: 0 22px;
-      background: linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%);
-      color: #fff;
-      border: none;
-      border-radius: 27px;
-      font-family: inherit;
-      font-size: 13.5px; font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 10px 28px rgba(16,185,129,.55), 0 0 0 1px rgba(255,255,255,.15) inset;
-      transition: all .22s var(--ease);
-    }
-    .fab:hover { transform: translateY(-3px) scale(1.03); }
-    .fab.spinning svg { animation: spin 1s linear infinite; }
-
-    .toast-wrap {
-      position: fixed;
-      bottom: calc(20px + env(safe-area-inset-bottom));
-      right: 20px;
-      z-index: 100;
-      display: flex; flex-direction: column; gap: 8px;
-      pointer-events: none;
-      max-width: 340px;
-    }
-    .toast {
-      padding: 12px 18px;
-      border-radius: 12px;
-      background: var(--card-3);
-      color: var(--text);
-      border: 1px solid var(--border-2);
-      box-shadow: var(--shadow-lg);
-      font-size: 13px; font-weight: 600;
-      pointer-events: auto;
-    }
-    .toast.ok { border-color: var(--green); border-right-width: 4px; }
-    .toast.err { border-color: var(--red); border-right-width: 4px; }
-    .toast.warn { border-color: var(--orange); border-right-width: 4px; }
-
-    .spinner {
-      display: inline-block; width: 14px; height: 14px;
-      border: 2px solid rgba(255,255,255,.3);
-      border-top-color: #fff;
-      border-radius: 50%;
-      animation: spin .7s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    @media (max-width: 1100px) {
-      .grid-stats { grid-template-columns: repeat(2, 1fr); }
-      .grid-stats.three { grid-template-columns: repeat(2, 1fr); }
-      .price-grid { grid-template-columns: repeat(2, 1fr); }
-      .sources-grid { grid-template-columns: repeat(2, 1fr); }
-      .hero-title { font-size: 24px; }
-    }
-    @media (max-width: 900px) {
-      .sidebar { transform: translateX(100%); }
-      .sidebar.open { transform: translateX(0); }
-      .main-wrap { margin-right: 0; }
-      .menu-btn { display: flex; }
-      .topbar { padding: 12px 14px; }
-      .view { padding: 14px 14px 110px; }
-      .hero { padding: 24px 18px; min-height: 230px; }
-      .hero-title { font-size: 21px; }
-      .signal-grid { grid-template-columns: repeat(2, 1fr); }
-      .order-details { grid-template-columns: repeat(2, 1fr); }
-      .form-grid.cols3 { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 600px) {
-      .grid-stats, .grid-stats.three, .grid-stats.two { grid-template-columns: 1fr; }
-      .sources-grid, .price-grid { grid-template-columns: 1fr; }
-      .form-grid, .form-grid.cols3 { grid-template-columns: 1fr; }
-      .hero { padding: 20px 16px; }
-      .hero-title { font-size: 19px; }
-      .hero-actions { flex-direction: column; align-items: stretch; }
-      .scan-btn { width: 100%; height: 50px; font-size: 14px; }
-      .hero-meta { justify-content: space-between; }
-      .fab {
-        width: 54px; height: 54px; padding: 0; border-radius: 50%;
-        justify-content: center; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
-      }
-      .fab-label { display: none; }
-      .clock-wrap { display: none; }
-      .toast-wrap { left: 12px; right: 12px; bottom: 84px; max-width: none; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>نبض بازار | سیگنال روزانه رمزارز</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-font-face.css">
+<style>
+:root{--bg:#0b1020;--card:#141b31;--line:#26304f;--tx:#e8ecf8;--mu:#8e99bb;--up:#22d39a;--dn:#ff5d73;--ac:#7c8cff;--wn:#ffc14d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:radial-gradient(900px 500px at 90% -10%,#1d2760 0,transparent 60%),var(--bg);color:var(--tx);min-height:100vh;font-size:14px;line-height:1.8}
+.wrap{max-width:980px;margin:auto;padding:14px 12px 90px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:20px}h1 span{color:var(--ac)}
+h2{font-size:15px;margin:18px 0 8px}
+.mu{color:var(--mu);font-size:12px}.up{color:var(--up)}.dn{color:var(--dn)}.wn{color:var(--wn)}
+button,.btn{font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:6px 13px;cursor:pointer;text-decoration:none;display:inline-block}
+button.pri{background:var(--ac);border-color:var(--ac);color:#0b1020;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+nav{position:fixed;bottom:0;right:0;left:0;background:#101630ee;backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;border:0;color:var(--mu);flex:1;max-width:150px;font-size:12px;padding:6px 2px}
+nav button.on{color:var(--tx);background:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi b{font-size:18px;display:block;direction:ltr;text-align:right}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tag{font-size:11px;border-radius:20px;padding:1px 9px;border:1px solid currentColor;white-space:nowrap}
+.lv{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:8px 0;font-size:13px}
+.lv div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line)}
+.num{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--line);border-radius:5px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%}
+ul.why{padding-inline-start:18px;font-size:12px;color:var(--mu)}
+.banner{border:1px solid var(--wn);color:var(--wn);border-radius:12px;padding:8px 12px;margin-top:10px;font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+.scroll{overflow-x:auto}
+input,select{font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:100%}
+label{display:block;margin-bottom:8px}label.ck{display:flex;gap:8px;align-items:center}label.ck input{width:auto}
+.news{display:block;color:var(--tx);text-decoration:none;padding:8px 0;border-bottom:1px solid var(--line);direction:ltr;text-align:left}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:14px;width:min(760px,96vw);margin:auto}
+dialog::backdrop{background:#000a}
+canvas{width:100%;height:320px;display:block}
+.page{display:none}.page.on{display:block}
+#toast{position:fixed;bottom:80px;right:12px;left:12px;max-width:420px;margin:auto;background:var(--ac);color:#0b1020;border-radius:10px;padding:8px 14px;display:none;z-index:9;font-weight:700}
+</style>
 </head>
 <body>
+<div class="wrap">
+<header>
+  <div><h1>نبض <span>بازار</span></h1><div class="mu" id="status">در حال شروع…</div></div>
+  <div><button class="pri" id="refresh">تحلیل دوباره</button></div>
+</header>
+<div id="banners"></div>
 
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <div class="brand-icon">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5">
-          <path d="M3 17l6-6 4 4 8-8"/>
-          <path d="M14 7h7v7"/>
-        </svg>
-      </div>
-      <div class="brand-text">
-        <div class="brand-name">Trading v5</div>
-        <div class="brand-sub">AI Analyst</div>
-      </div>
-    </div>
+<section class="page on" id="p-signals">
+  <h2>وضعیت بازار</h2><div class="grid" id="kpis"></div>
+  <h2>فرصت‌های امروز</h2><div class="cards" id="signals"><div class="card mu">در حال دریافت داده…</div></div>
+  <h2>همه ارزها</h2><div class="card scroll"><table id="all"></table></div>
+</section>
 
-    <nav class="nav" id="nav">
-      <a class="nav-item active" data-view="dashboard" href="#dashboard">
-        <svg class="nav-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="9" rx="1.5"/>
-          <rect x="14" y="3" width="7" height="5" rx="1.5"/>
-          <rect x="14" y="12" width="7" height="9" rx="1.5"/>
-          <rect x="3" y="16" width="7" height="5" rx="1.5"/>
-        </svg>
-        <span>داشبورد</span>
-      </a>
-      <a class="nav-item" data-view="signals" href="#signals">
-        <svg class="nav-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="9"/>
-          <circle cx="12" cy="12" r="5"/>
-          <circle cx="12" cy="12" r="1"/>
-        </svg>
-        <span>سیگنال‌ها</span>
-      </a>
-      <a class="nav-item" data-view="orders" href="#orders">
-        <svg class="nav-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="4" y="3" width="16" height="18" rx="2"/>
-          <path d="M8 8h8M8 12h8M8 16h5"/>
-        </svg>
-        <span>سفارش‌ها</span>
-      </a>
-      <a class="nav-item" data-view="news" href="#news">
-        <svg class="nav-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M4 5h13a3 3 0 013 3v11a2 2 0 01-2 2H5a2 2 0 01-2-2V6a1 1 0 011-1z"/>
-          <path d="M8 9h8M8 13h8M8 17h5"/>
-        </svg>
-        <span>اخبار</span>
-      </a>
-      <a class="nav-item" data-view="calendar" href="#calendar">
-        <svg class="nav-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="5" width="18" height="16" rx="2"/>
-          <path d="M3 10h18M8 3v4M16 3v4"/>
-        </svg>
-        <span>تقویم</span>
-      </a>
-      <a class="nav-item" data-view="performance" href="#performance">
-        <svg class="nav-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 01-10 0V4z"/>
-          <path d="M17 5h2a2 2 0 010 4h-2M7 5H5a2 2 0 000 4h2"/>
-        </svg>
-        <span>کارنامه</span>
-      </a>
-      <a class="nav-item" data-view="settings" href="#settings">
-        <svg class="nav-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3h.1a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8v.1a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/>
-        </svg>
-        <span>تنظیمات</span>
-      </a>
-    </nav>
+<section class="page" id="p-trades">
+  <h2>پوزیشن‌های فعال و سفارش‌ها</h2><div class="cards" id="open"></div>
+  <p class="mu">اینجا معامله واقعی انجام نمی‌شود. سفارش را خودتان در صرافی ثبت کنید و حد ضرر را همان‌جا بگذارید.</p>
+</section>
 
-    <button class="theme-toggle" id="themeToggle" type="button">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
-      </svg>
-      <span>حالت روشن</span>
-    </button>
-  </aside>
-  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-
-  <div class="main-wrap">
-    <header class="topbar">
-      <button class="menu-btn" id="menuBtn" aria-label="منو">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M3 6h18M3 12h18M3 18h18"/>
-        </svg>
-      </button>
-      <h1 class="page-title" id="pageTitle">داشبورد</h1>
-      <div class="clock-wrap">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="9"/>
-          <path d="M12 7v5l3 2"/>
-        </svg>
-        <span class="clock" id="clock">--:--:--</span>
-      </div>
-    </header>
-
-    <main id="view" class="view"></main>
-
-    <footer class="footer">
-      <span>AI Trading Analyst v5</span>
-      <span class="footer-sep">•</span>
-      <span>تحلیل شخصی — مسئولیت با کاربر</span>
-    </footer>
+<section class="page" id="p-news">
+  <h2>حال‌وهوای خبرها</h2><div class="grid" id="newsk"></div>
+  <p class="mu">امتیاز خبر با کلمات کلیدی تیترها حساب می‌شود و ممکن است اشتباه کند. خبرهای مهم را خودتان باز کنید.</p>
+  <div class="card" style="margin-top:8px">
+    <b>تقویم اقتصادی و فارکس</b>
+    <p class="mu">پیش از معامله، خبرهای قرمز امروز (FOMC، CPI، NFP) را ببینید.</p>
+    <a class="btn" target="_blank" rel="noopener" href="https://www.forexfactory.com/calendar?day=today">ForexFactory</a>
+    <button id="copyai">کپی گزارش برای تحلیل هوش مصنوعی</button>
   </div>
-
-  <button class="fab" id="fabScan" type="button">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-      <path d="M21 12a9 9 0 11-6.22-8.56"/>
-      <path d="M21 3v6h-6"/>
-    </svg>
-    <span class="fab-label">اسکن</span>
-  </button>
-
-  <div class="toast-wrap" id="toastWrap"></div>
-
-  <script>
-    (async function cleanOldSW() {
-      try {
-        if ('serviceWorker' in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          for (const r of regs) await r.unregister();
-        }
-        if ('caches' in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map(k => caches.delete(k)));
-        }
-      } catch (e) {}
-    })();
-
-    const $ = (s, r = document) => r.querySelector(s);
-    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-    const fmt = (n, d = 2) => (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-    const fmtPrice = (n) => {
-      if (n == null || isNaN(n)) return '—';
-      const v = Number(n);
-      if (v >= 1000) return '$' + fmt(v, 2);
-      if (v >= 1) return '$' + fmt(v, 3);
-      return '$' + fmt(v, 5);
-    };
-    const fmtPct = (n, d = 1) => (n == null || isNaN(n)) ? '—' : fmt(n * 100, d) + '%';
-    const clone = (o) => JSON.parse(JSON.stringify(o));
-    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const median = (arr) => {
-      const a = arr.filter(x => typeof x === 'number' && !isNaN(x)).sort((x, y) => x - y);
-      if (!a.length) return null;
-      const mid = Math.floor(a.length / 2);
-      return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
-    };
-
-    function toast(msg, type = 'ok', ms = 2800) {
-      const el = document.createElement('div');
-      el.className = `toast ${type}`;
-      el.textContent = msg;
-      $('#toastWrap').appendChild(el);
-      setTimeout(() => el.remove(), ms);
-    }
-
-    async function fetchTimeout(url, ms = 8000, opts = {}) {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), ms);
-      try {
-        return await fetch(url, { ...opts, signal: ctrl.signal, cache: 'no-store' });
-      } finally {
-        clearTimeout(t);
-      }
-    }
-
-    function extractJson(text) {
-      if (!text) return null;
-      const s = String(text).trim();
-      try { return JSON.parse(s); } catch {}
-      const candidates = [];
-      for (let i = 0; i < s.length; i++) {
-        const ch = s[i];
-        if (ch === '{' || ch === '[') {
-          if (i === 0 || s[i - 1] === '\n' || s[i - 1] === ' ' || s[i - 1] === ':') candidates.push(i);
-          if (candidates.length > 15) break;
-        }
-      }
-      for (const st of candidates) {
-        const lastObj = s.lastIndexOf('}');
-        const lastArr = s.lastIndexOf(']');
-        const end = Math.max(lastObj, lastArr);
-        if (end > st) {
-          try { return JSON.parse(s.slice(st, end + 1)); } catch {}
-        }
-      }
-      return null;
-    }
-
-    const JSON_PROXIES = [
-      u => u,
-      u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-      u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
-      u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
-      u => `https://r.jina.ai/${u}`,
-      u => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
-      u => `https://api.cors.lol/?url=${encodeURIComponent(u)}`,
-      u => `https://cors.eu.org/${u}`,
-      u => `https://thingproxy.freeboard.io/fetch/${u}`,
-    ];
-
-    async function fetchJsonSmart(targetUrl, timeoutMs = 9000) {
-      const attempts = JSON_PROXIES.map(async (fn) => {
-        const pUrl = fn(targetUrl);
-        const r = await fetchTimeout(pUrl, timeoutMs);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const text = await r.text();
-        if (!text || text.length < 10) throw new Error('empty');
-        let parsed = extractJson(text);
-        if (!parsed) throw new Error('invalid json');
-        if (pUrl.includes('allorigins.win/get') && typeof parsed.contents === 'string') {
-          parsed = extractJson(parsed.contents);
-          if (!parsed) throw new Error('invalid contents');
-        }
-        if (pUrl.includes('r.jina.ai') && typeof parsed.data === 'string') {
-          try { parsed = JSON.parse(parsed.data); } catch {}
-        }
-        return parsed;
-      });
-      if (typeof Promise.any === 'function') return await Promise.any(attempts);
-      return await new Promise((resolve, reject) => {
-        let pending = attempts.length, firstErr;
-        attempts.forEach(p => p.then(resolve).catch(err => {
-          firstErr = firstErr || err;
-          if (--pending === 0) reject(firstErr);
-        }));
-      });
-    }
-
-    async function fetchTextSmart(targetUrl, timeoutMs = 9000) {
-      const attempts = JSON_PROXIES.map(async (fn) => {
-        const pUrl = fn(targetUrl);
-        const r = await fetchTimeout(pUrl, timeoutMs);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const text = await r.text();
-        if (!text || text.length < 10) throw new Error('empty');
-        return text;
-      });
-      if (typeof Promise.any === 'function') return await Promise.any(attempts);
-      return await new Promise((resolve, reject) => {
-        let pending = attempts.length, firstErr;
-        attempts.forEach(p => p.then(resolve).catch(err => {
-          firstErr = firstErr || err;
-          if (--pending === 0) reject(firstErr);
-        }));
-      });
-    }
-
-    function raceValid(promises) {
-      return new Promise((resolve, reject) => {
-        if (!promises.length) return reject(new Error('no providers'));
-        let pending = promises.length;
-        let lastErr;
-        promises.forEach(p => {
-          Promise.resolve(p).then(res => {
-            if (res && res.length >= 30) resolve(res);
-            else throw new Error('short data');
-          }).catch(err => {
-            lastErr = err;
-            if (--pending === 0) reject(lastErr || new Error('all failed'));
-          });
-        });
-      });
-    }
-
-    const LS = {
-      account: 'account_v5',
-      orders: 'v5_orders',
-      signals: 'v5_signals',
-      news: 'v5_news',
-      calendar: 'v5_calendar',
-      theme: 'v5_theme',
-      metals: 'v5_metals',
-      oil: 'v5_oil',
-      iran: 'v5_iran_data',
-    };
-    const DEFAULT_ACCOUNT = { balance: 1000, riskPerTrade: 0.01, maxRisk: 0.03, leverage: 10, maxOpenTrades: 3, minRR: 2 };
-
-    function loadLS(key, def) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : clone(def);
-      } catch { return clone(def); }
-    }
-    function saveLS(key, val) {
-      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
-    }
-
-    const state = {
-      account: loadLS(LS.account, DEFAULT_ACCOUNT),
-      orders: loadLS(LS.orders, []),
-      signals: loadLS(LS.signals, []),
-      news: loadLS(LS.news, []),
-      calendar: loadLS(LS.calendar, []),
-      theme: loadLS(LS.theme, 'light'),
-      metals: loadLS(LS.metals, { gold: null, silver: null, updated: null }),
-      oil: loadLS(LS.oil, { price: null, updated: null }),
-      iran: loadLS(LS.iran, { usd: null, gold18: null, coin: null, updated: null, source: null }),
-      currentView: 'dashboard',
-      scanning: false,
-      customPlan: null,
-      lastTests: null,
-      sources: { binance: null, rss: null, calendar: null, metals: null, oil: null, iran: null },
-    };
-
-    /* ===== Indicators ===== */
-    function ema(arr, p) {
-      if (!arr.length) return [];
-      const k = 2 / (p + 1);
-      const out = [arr[0]];
-      for (let i = 1; i < arr.length; i++) out.push(arr[i] * k + out[i - 1] * (1 - k));
-      return out;
-    }
-    function rsi(closes, p = 14) {
-      if (closes.length <= p) return null;
-      let gain = 0, loss = 0;
-      for (let i = 1; i <= p; i++) {
-        const d = closes[i] - closes[i - 1];
-        if (d > 0) gain += d; else loss -= d;
-      }
-      let avgG = gain / p, avgL = loss / p;
-      for (let i = p + 1; i < closes.length; i++) {
-        const d = closes[i] - closes[i - 1];
-        avgG = (avgG * (p - 1) + (d > 0 ? d : 0)) / p;
-        avgL = (avgL * (p - 1) + (d < 0 ? -d : 0)) / p;
-      }
-      if (avgL === 0) return 100;
-      return 100 - 100 / (1 + avgG / avgL);
-    }
-    function macd(closes, f = 12, s = 26, sig = 9) {
-      if (closes.length < s + sig) return { line: null, signal: null, hist: null };
-      const ef = ema(closes, f), es = ema(closes, s);
-      const line = ef.map((v, i) => v - es[i]);
-      const sigArr = ema(line.slice(s - 1), sig);
-      const lastLine = line[line.length - 1];
-      const lastSig = sigArr[sigArr.length - 1];
-      return { line: lastLine, signal: lastSig, hist: lastLine - lastSig };
-    }
-    function atr(candles, p = 14) {
-      if (candles.length < p + 1) return null;
-      const trs = [];
-      for (let i = 1; i < candles.length; i++) {
-        const c = candles[i], pr = candles[i - 1];
-        trs.push(Math.max(c.h - c.l, Math.abs(c.h - pr.c), Math.abs(c.l - pr.c)));
-      }
-      return ema(trs, p).at(-1);
-    }
-    function bollinger(closes, p = 20, mult = 2) {
-      if (closes.length < p) return null;
-      const slice = closes.slice(-p);
-      const mean = slice.reduce((a, b) => a + b, 0) / p;
-      const variance = slice.reduce((a, b) => a + (b - mean) ** 2, 0) / p;
-      const sd = Math.sqrt(variance);
-      return { mid: mean, upper: mean + mult * sd, lower: mean - mult * sd };
-    }
-    function pivots(candles, left = 2, right = 2) {
-      const highs = [], lows = [];
-      for (let i = left; i < candles.length - right; i++) {
-        let isH = true, isL = true;
-        for (let j = i - left; j <= i + right; j++) {
-          if (j === i) continue;
-          if (candles[j].h >= candles[i].h) isH = false;
-          if (candles[j].l <= candles[i].l) isL = false;
-        }
-        if (isH) highs.push({ i, v: candles[i].h });
-        if (isL) lows.push({ i, v: candles[i].l });
-      }
-      return { highs, lows };
-    }
-    function detectStructure(pv) {
-      const h = pv.highs.slice(-3), l = pv.lows.slice(-3);
-      if (h.length < 2 || l.length < 2) return { type: 'نامشخص', bos: false, choch: false };
-      const hh = h.at(-1).v > h.at(-2).v, hl = l.at(-1).v > l.at(-2).v;
-      const lh = h.at(-1).v < h.at(-2).v, ll = l.at(-1).v < l.at(-2).v;
-      let type = 'ترکیبی', bos = false, choch = false;
-      if (hh && hl) type = 'صعودی';
-      else if (lh && ll) type = 'نزولی';
-      if (h.length >= 3) {
-        if (h.at(-2).v > h.at(-3).v && h.at(-1).v < h.at(-2).v) { choch = true; type = 'CHoCH نزولی'; }
-        if (h.at(-2).v < h.at(-3).v && h.at(-1).v > h.at(-2).v) { choch = true; type = 'CHoCH صعودی'; }
-      }
-      if (hh && !choch) bos = true;
-      return { type, bos, choch };
-    }
-    function candlePatterns(candles) {
-      if (candles.length < 2) return ['—'];
-      const x = candles.at(-1), p = candles.at(-2);
-      const body = Math.abs(x.c - x.o), range = (x.h - x.l) || 1e-9;
-      const upper = x.h - Math.max(x.o, x.c), lower = Math.min(x.o, x.c) - x.l;
-      const out = [];
-      if (body / range < 0.1) out.push('دوجی');
-      if (lower > body * 2 && upper < body * 0.8) out.push('چکش');
-      if (upper > body * 2 && lower < body * 0.8) out.push('شوتینگ');
-      if (x.c > x.o && p.c < p.o && x.c >= p.o && x.o <= p.c) out.push('پوشای صعودی');
-      if (x.c < x.o && p.c > p.o && x.o >= p.c && x.c <= p.o) out.push('پوشای نزولی');
-      return out.length ? out : ['—'];
-    }
-    function divergence(closes, rsiVal) {
-      if (!rsiVal || closes.length < 20) return 0;
-      const recent = closes.slice(-10), older = closes.slice(-20, -10);
-      if (Math.max(...recent) > Math.max(...older) && rsiVal < 50) return -1;
-      if (Math.min(...recent) < Math.min(...older) && rsiVal > 50) return 1;
-      return 0;
-    }
-
-    /* ===== Symbols & Klines ===== */
-    const SYMBOLS = [
-      { sym: 'BTCUSDT', name: 'BTC' }, { sym: 'ETHUSDT', name: 'ETH' },
-      { sym: 'SOLUSDT', name: 'SOL' }, { sym: 'BNBUSDT', name: 'BNB' },
-      { sym: 'XRPUSDT', name: 'XRP' }, { sym: 'PAXGUSDT', name: 'PAXG' },
-    ];
-
-    async function fetchKlines(symbol, interval, limit = 220) {
-      const base = symbol.replace('USDT', '');
-      const providers = [];
-
-      ['https://data-api.binance.vision', 'https://api.binance.com', 'https://api1.binance.com', 'https://api4.binance.com'].forEach(host => {
-        providers.push((async () => {
-          const r = await fetchTimeout(`${host}/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`, 6000);
-          if (!r.ok) throw new Error(`binance ${r.status}`);
-          const data = await r.json();
-          if (!Array.isArray(data) || data.length < 30) throw new Error('binance short');
-          return data.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
-        })());
-      });
-
-      providers.push((async () => {
-        const map = { '15m': ['histominute', 15], '1h': ['histohour', 1], '4h': ['histohour', 4], '1d': ['histoday', 1] };
-        const [ep, agg] = map[interval] || ['histohour', 1];
-        const r = await fetchTimeout(`https://min-api.cryptocompare.com/data/v2/${ep}?fsym=${base}&tsym=USD&limit=${limit}&aggregate=${agg}`, 7000);
-        if (!r.ok) throw new Error(`cc ${r.status}`);
-        const j = await r.json();
-        const list = j?.Data?.Data;
-        if (!Array.isArray(list) || list.length < 30) throw new Error('cc short');
-        return list.slice(-limit).map(k => ({ t: k.time * 1000, o: +k.open, h: +k.high, l: +k.low, c: +k.close, v: +k.volumefrom }));
-      })());
-
-      ['https://api.bytick.com', 'https://api.bybit.com'].forEach(host => {
-        providers.push((async () => {
-          const ivMap = { '15m': '15', '1h': '60', '4h': '240', '1d': 'D' };
-          const iv = ivMap[interval] || '60';
-          const r = await fetchTimeout(`${host}/v5/market/kline?category=spot&symbol=${symbol}&interval=${iv}&limit=${limit}`, 7000);
-          if (!r.ok) throw new Error(`bybit ${r.status}`);
-          const j = await r.json();
-          const list = j?.result?.list;
-          if (!Array.isArray(list) || list.length < 30) throw new Error('bybit short');
-          return list.slice().reverse().map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
-        })());
-      });
-
-      providers.push((async () => {
-        const barMap = { '15m': '15m', '1h': '1H', '4h': '4H', '1d': '1Dutc' };
-        const bar = barMap[interval] || '1H';
-        const r = await fetchTimeout(`https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=${bar}&limit=${limit}`, 7000);
-        if (!r.ok) throw new Error(`okx ${r.status}`);
-        const j = await r.json();
-        const list = j?.data;
-        if (!Array.isArray(list) || list.length < 30) throw new Error('okx short');
-        return list.slice().reverse().map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
-      })());
-
-      const kMap = { BTCUSDT: 'XBTUSD', ETHUSDT: 'ETHUSD', SOLUSDT: 'SOLUSD', XRPUSDT: 'XRPUSD' };
-      if (kMap[symbol]) {
-        providers.push((async () => {
-          const intMap = { '15m': 15, '1h': 60, '4h': 240, '1d': 1440 };
-          const r = await fetchTimeout(`https://api.kraken.com/0/public/OHLC?pair=${kMap[symbol]}&interval=${intMap[interval] || 60}`, 7000);
-          if (!r.ok) throw new Error(`kraken ${r.status}`);
-          const j = await r.json();
-          const key = Object.keys(j.result || {}).find(k => k !== 'last');
-          const list = key ? j.result[key] : null;
-          if (!Array.isArray(list) || list.length < 30) throw new Error('kraken short');
-          return list.slice(-limit).map(k => ({ t: k[0] * 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[6] }));
-        })());
-      }
-
-      const res = await raceValid(providers);
-      state.sources.binance = 'ok';
-      return res;
-    }
-
-    /* ===== Iran / Metals / Oil ===== */
-    function parseNum(v) {
-      if (v == null) return null;
-      const n = Number(String(v).replace(/[^0-9.-]/g, ''));
-      return isNaN(n) ? null : n;
-    }
-    function toTomanUSD(raw) {
-      const n = parseNum(raw);
-      if (!n) return null;
-      if (n > 450000) return Math.round(n / 10); // Rial -> Toman
-      if (n > 20000) return Math.round(n);       // Toman
-      return null;
-    }
-    function toTomanGold(raw) {
-      const n = parseNum(raw);
-      if (!n) return null;
-      if (n > 120000000) return Math.round(n / 10); // Rial -> Toman
-      if (n > 6000000) return Math.round(n);        // Toman
-      return null;
-    }
-    function toTomanCoin(raw, gold18Ref) {
-      let n = parseNum(raw);
-      if (!n) return null;
-      if (n > 2000000000) n = n / 10;
-      if (gold18Ref && n > gold18Ref * 25) n = n / 10;
-      if (n > 100000000) return Math.round(n);
-      return null;
-    }
-    function calcIranGoldFromWorld(worldGoldUSD, usdToman) {
-      if (!worldGoldUSD || !usdToman) return { gold18: null, coin: null };
-      const oz = 31.1035;
-      const purePerGramToman = (worldGoldUSD * usdToman) / oz;
-      const gold18 = Math.round(purePerGramToman * 0.75 * 0.98);
-      const coin = Math.round(purePerGramToman * 7.32 * 1.02);
-      return { gold18, coin };
-    }
-
-    async function fetchMetals() {
-      let goldOk = false, silverOk = false;
-      try {
-        const [rg, rs] = await Promise.allSettled([
-          fetchTimeout('https://api.gold-api.com/price/XAU', 6000),
-          fetchTimeout('https://api.gold-api.com/price/XAG', 6000),
-        ]);
-        if (rg.status === 'fulfilled' && rg.value.ok) {
-          const j = await rg.value.json();
-          if (j?.price) { state.metals.gold = +j.price; goldOk = true; }
-        }
-        if (rs.status === 'fulfilled' && rs.value.ok) {
-          const j = await rs.value.json();
-          if (j?.price) { state.metals.silver = +j.price; silverOk = true; }
-        }
-      } catch {}
-
-      if (!goldOk) {
-        try {
-          const k = await fetchKlines('PAXGUSDT', '1h', 2);
-          if (k.length) { state.metals.gold = k.at(-1).c; goldOk = true; }
-        } catch {}
-      }
-      if (!silverOk && state.metals.gold) {
-        try {
-          const r = await fetchTimeout('https://api.metals.live/v1/spot/silver', 4000);
-          if (r.ok) {
-            const d = await r.json();
-            if (Array.isArray(d) && d[0]?.price) state.metals.silver = +d[0].price;
-            else state.metals.silver = state.metals.gold / 80;
-          } else state.metals.silver = state.metals.gold / 80;
-        } catch { state.metals.silver = state.metals.gold / 80; }
-      }
-      state.metals.updated = Date.now();
-      saveLS(LS.metals, state.metals);
-      state.sources.metals = (goldOk || state.metals.gold) ? 'ok' : 'err';
-    }
-
-    async function fetchOil() {
-      // 1) OKX WTI/Brent swaps (CORS enabled)
-      const okxIds = ['XTI-USDT-SWAP', 'USOIL-USDT-SWAP', 'XBR-USDT-SWAP'];
-      for (const id of okxIds) {
-        try {
-          const r = await fetchTimeout(`https://www.okx.com/api/v5/market/ticker?instId=${id}`, 5000);
-          if (r.ok) {
-            const j = await r.json();
-            const p = parseNum(j?.data?.[0]?.last);
-            if (p && p > 20 && p < 200) {
-              state.oil.price = p;
-              state.oil.updated = Date.now();
-              saveLS(LS.oil, state.oil);
-              state.sources.oil = 'ok';
-              return;
-            }
-          }
-        } catch {}
-      }
-      // 2) Stooq CSV direct / smart
-      try {
-        const txt = await fetchTextSmart('https://stooq.com/q/l/?s=cl.f&f=sd2t2ohlcv&h&e=csv', 7000);
-        const lines = txt.trim().split(/\r?\n/);
-        if (lines.length >= 2) {
-          const parts = lines[1].split(',');
-          const close = parseNum(parts[6]);
-          if (close && close > 20 && close < 200) {
-            state.oil.price = close;
-            state.oil.updated = Date.now();
-            saveLS(LS.oil, state.oil);
-            state.sources.oil = 'ok';
-            return;
-          }
-        }
-      } catch {}
-      // 3) Yahoo via smart proxy
-      try {
-        const j = await fetchJsonSmart('https://query1.finance.yahoo.com/v8/finance/chart/CL=F?interval=1d&range=5d', 8000);
-        const p = j?.chart?.result?.[0]?.meta?.regularMarketPrice;
-        if (p && p > 20) {
-          state.oil.price = +p;
-          state.oil.updated = Date.now();
-          saveLS(LS.oil, state.oil);
-          state.sources.oil = 'ok';
-          return;
-        }
-      } catch {}
-      state.sources.oil = state.oil.price ? 'warn' : 'err';
-    }
-
-    async function fetchIranUSD() {
-      const usdVals = [];
-      let gold18 = null, coin = null, src = null;
-
-      // 1) TGJU ajax.json (correct keys) via smart fetcher
-      const tgjuUrls = [
-        'https://call1.tgju.org/ajax.json',
-        'https://call2.tgju.org/ajax.json',
-        'https://call3.tgju.org/ajax.json',
-      ];
-      await Promise.allSettled(tgjuUrls.map(async (u) => {
-        try {
-          const j = await fetchJsonSmart(u, 8000);
-          const cur = j?.current || j;
-          if (!cur || typeof cur !== 'object') return;
-          const d = cur['price_dollar_rl']?.p ?? cur['price_dollar_rl'] ?? cur['price_dollar_hezar_toman']?.p;
-          const g = cur['gerami']?.p ?? cur['price_gerami']?.p ?? cur['gold_18k']?.p;
-          const c = cur['sekkeh']?.p ?? cur['price_emami']?.p ?? cur['emami']?.p ?? cur['sekke']?.p;
-          const usdT = toTomanUSD(d);
-          const g18T = toTomanGold(g);
-          const coinT = toTomanCoin(c, g18T);
-          if (usdT) usdVals.push(usdT);
-          if (g18T) gold18 = g18T;
-          if (coinT) coin = coinT;
-          if (usdT || g18T || coinT) src = 'tgju';
-        } catch {}
-      }));
-
-      // 1b) TGJU indicator endpoints
-      if (!usdVals.length || !gold18 || !coin) {
-        const endpoints = [
-          ['https://api.tgju.org/v1/market/indicator/summary-table-data/price_dollar_rl', 'usd'],
-          ['https://api.tgju.org/v1/market/indicator/summary-table-data/gerami', 'gold'],
-          ['https://api.tgju.org/v1/market/indicator/summary-table-data/sekkeh', 'coin'],
-        ];
-        await Promise.allSettled(endpoints.map(async ([u, type]) => {
-          try {
-            const j = await fetchJsonSmart(u, 7000);
-            const p = j?.data?.price ?? j?.price ?? j?.data?.[0]?.price ?? j?.data?.p ?? j?.p;
-            if (type === 'usd') {
-              const v = toTomanUSD(p);
-              if (v) { usdVals.push(v); src = src || 'tgju'; }
-            } else if (type === 'gold' && !gold18) {
-              const v = toTomanGold(p);
-              if (v) { gold18 = v; src = src || 'tgju'; }
-            } else if (type === 'coin' && !coin) {
-              const v = toTomanCoin(p, gold18);
-              if (v) { coin = v; src = src || 'tgju'; }
-            }
-          } catch {}
-        }));
-      }
-
-      // 2) Iranian exchanges via smart fetcher (direct + CORS proxies + r.jina.ai)
-      const exchProviders = [
-        async () => {
-          const j = await fetchJsonSmart('https://api.wallex.ir/v1/markets', 8000);
-          return toTomanUSD(j?.result?.symbols?.USDTTMN?.stats?.lastPrice);
-        },
-        async () => {
-          const j = await fetchJsonSmart('https://api.nobitex.ir/v2/orderbook/USDTIRT', 8000);
-          const p = j?.lastTradePrice || j?.asks?.[0]?.[0] || j?.bids?.[0]?.[0];
-          return toTomanUSD(p);
-        },
-        async () => {
-          const j = await fetchJsonSmart('https://api.tetherland.com/currencies', 8000);
-          const p = j?.data?.currencies?.USDT?.price ?? j?.data?.currencies?.USDT?.price_toman;
-          return toTomanUSD(p);
-        },
-        async () => {
-          const j = await fetchJsonSmart('https://api.bitpin.ir/api/v1/mkt/markets/', 8000);
-          const arr = Array.isArray(j) ? j : (j?.results || []);
-          const m = arr.find(x => (x.symbol || x.code || '').toUpperCase().includes('USDT_IRT') || (x.symbol || x.code || '').toUpperCase() === 'USDTIRT');
-          const p = m?.price || m?.last_price || m?.stats?.last;
-          return toTomanUSD(p);
-        },
-        async () => {
-          const j = await fetchJsonSmart('https://publicapi.ramzinex.com/exchange/api/v1.0/exchange/pairs', 8000);
-          const arr = Array.isArray(j) ? j : (j?.data || []);
-          const m = arr.find(x => (x.symbol || x.pair || '').toUpperCase().includes('USDTIRR') || (x.symbol || '').toUpperCase().includes('USDT'));
-          const p = m?.buy || m?.sell || m?.last || m?.price;
-          return toTomanUSD(p);
-        },
-      ];
-      const exchRes = await Promise.allSettled(exchProviders.map(fn => fn()));
-      exchRes.forEach(r => {
-        if (r.status === 'fulfilled' && r.value && r.value > 20000) usdVals.push(r.value);
-      });
-      if (exchRes.some(r => r.status === 'fulfilled' && r.value && r.value > 20000)) {
-        src = src || 'crypto-exchange';
-      }
-
-      let usdToman = median(usdVals);
-      if (!usdToman) {
-        try {
-          const j = await fetchJsonSmart('https://open.er-api.com/v6/latest/USD', 6000);
-          if (j?.rates?.IRR) {
-            usdToman = Math.round(j.rates.IRR / 10);
-            src = 'official-ref';
-          }
-        } catch {}
-      }
-
-      if (usdToman) {
-        state.iran.usd = Math.round(usdToman);
-        if (gold18) state.iran.gold18 = gold18;
-        if (coin) state.iran.coin = coin;
-        // Fill gold/coin from world gold + free-market Toman USD if TGJU didn't give exact
-        if ((!state.iran.gold18 || !state.iran.coin) && state.metals.gold) {
-          const calc = calcIranGoldFromWorld(state.metals.gold, state.iran.usd);
-          if (!state.iran.gold18) state.iran.gold18 = calc.gold18;
-          if (!state.iran.coin) state.iran.coin = calc.coin;
-        }
-        state.iran.updated = Date.now();
-        state.iran.source = src;
-        saveLS(LS.iran, state.iran);
-        state.sources.iran = (src === 'official-ref') ? 'warn' : 'ok';
-      } else {
-        state.sources.iran = state.iran.usd ? 'warn' : 'err';
-      }
-    }
-
-    /* ===== News ===== */
-    const NEWS_FEEDS = [
-      { url: 'https://www.federalreserve.gov/feeds/press_all.xml', source: 'Federal Reserve' },
-      { url: 'https://www.bls.gov/feed/bls_latest.rss', source: 'BLS' },
-      { url: 'https://www.eia.gov/rss/press_rss.xml', source: 'EIA' },
-      { url: 'https://news.google.com/rss/search?q=Iran+Israel+US+oil&hl=en-US&gl=US&ceid=US:en', source: 'Google Geopolitics' },
-      { url: 'https://news.google.com/rss/search?q=Federal+Reserve+Bitcoin+gold&hl=en-US&gl=US&ceid=US:en', source: 'Google Markets' },
-    ];
-
-    function newsDirection(text) {
-      const t = String(text || '').toLowerCase();
-      if (/rate cut|dovish|easing|کاهش نرخ/.test(t)) return 1;
-      if (/rate hike|hawkish|tightening|افزایش نرخ/.test(t)) return -1;
-      if (/hotter than|inflation rises|تورم بالاتر/.test(t)) return -1;
-      if (/cooler than|inflation falls|تورم کمتر/.test(t)) return 1;
-      if (/ceasefire|de-escalation|آتش.?بس/.test(t)) return 1;
-      if (/attack|escalation|strike|sanction|حمله|تشدید/.test(t)) return -1;
-      if (/etf inflow|adoption|bullish|رشد|پذیرش/.test(t)) return 1;
-      if (/ban|hack|crackdown|ممنوعیت|هک/.test(t)) return -1;
-      return 0;
-    }
-
-    async function fetchOneFeed(feed) {
-      try {
-        const r = await fetchTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`, 8000);
-        if (r.ok) {
-          const j = await r.json();
-          if (j.status === 'ok' && Array.isArray(j.items) && j.items.length) {
-            return j.items.slice(0, 10).map(it => ({
-              title: (it.title || '').trim(),
-              link: it.link || '',
-              pubDate: it.pubDate || '',
-              desc: (it.description || '').replace(/<[^>]+>/g, '').trim().slice(0, 250),
-              source: feed.source,
-              direction: newsDirection(it.title + ' ' + (it.description || '')),
-            })).filter(x => x.title);
-          }
-        }
-      } catch {}
-
-      try {
-        const xml = await fetchTextSmart(feed.url, 9000);
-        const doc = new DOMParser().parseFromString(xml, 'text/xml');
-        const items = [...doc.querySelectorAll('item')].slice(0, 10);
-        const arr = [];
-        for (const it of items) {
-          const title = it.querySelector('title')?.textContent?.trim() || '';
-          const link = it.querySelector('link')?.textContent?.trim() || '';
-          const pubDate = it.querySelector('pubDate')?.textContent?.trim() || '';
-          const desc = (it.querySelector('description')?.textContent || '').replace(/<[^>]+>/g, '').trim().slice(0, 250);
-          if (!title) continue;
-          arr.push({ title, link, pubDate, desc, source: feed.source, direction: newsDirection(title + ' ' + desc) });
-        }
-        return arr;
-      } catch { return []; }
-    }
-
-    async function fetchNews() {
-      const results = await Promise.allSettled(NEWS_FEEDS.map(f => fetchOneFeed(f)));
-      const all = [];
-      let ok = 0;
-      results.forEach(r => {
-        if (r.status === 'fulfilled' && r.value.length) { all.push(...r.value); ok++; }
-      });
-      all.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
-      if (all.length) {
-        state.news = all.slice(0, 60);
-        saveLS(LS.news, state.news);
-      }
-      state.sources.rss = ok >= 2 ? 'ok' : ok === 1 ? 'warn' : (state.news.length ? 'warn' : 'err');
-    }
-
-    /* ===== Calendar ===== */
-    async function fetchCalendar() {
-      let got = [];
-
-      // 1) ForexFactory direct + proxies + r.jina.ai via fetchJsonSmart
-      const ffUrls = [
-        'https://nfs.faireconomy.media/ff_calendar_thisweek.json',
-        'https://nfs.faireconomy.media/ff_calendar_nextweek.json',
-      ];
-      await Promise.allSettled(ffUrls.map(async (u) => {
-        try {
-          const data = await fetchJsonSmart(u, 9000);
-          if (Array.isArray(data) && data.length) {
-            got.push(...data.map(e => ({
-              title: e.title || e.event || '',
-              country: e.country || '',
-              date: e.date || '',
-              impact: (e.impact || '').toLowerCase(),
-              forecast: e.forecast || '',
-              previous: e.previous || '',
-              actual: e.actual || '',
-            })).filter(e => e.date));
-          }
-        } catch {}
-      }));
-
-      // 2) TradingEconomics guest fallback
-      if (!got.length) {
-        try {
-          const arr = await fetchJsonSmart('https://api.tradingeconomics.com/calendar?c=guest:guest&f=json', 9000);
-          if (Array.isArray(arr) && arr.length) {
-            got = arr.map(e => ({
-              title: e.Event || e.Category || '',
-              country: e.Country || '',
-              date: e.Date || '',
-              impact: e.Importance === 3 ? 'high' : e.Importance === 2 ? 'medium' : 'low',
-              forecast: e.Forecast != null ? String(e.Forecast) : '',
-              previous: e.Previous != null ? String(e.Previous) : '',
-              actual: e.Actual != null ? String(e.Actual) : '',
-            })).filter(e => e.date && e.title);
-          }
-        } catch {}
-      }
-
-      // 3) TradingView economic calendar via smart fetcher
-      if (!got.length) {
-        try {
-          const now = new Date();
-          const from = new Date(now.getTime() - 12 * 3600 * 1000).toISOString();
-          const to = new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString();
-          const url = `https://economic-calendar.tradingview.com/events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&countries=US,EU,GB,JP,CA,AU,CH,CN,DE,FR`;
-          const j = await fetchJsonSmart(url, 9000);
-          const arr = Array.isArray(j?.result) ? j.result : (Array.isArray(j) ? j : []);
-          if (arr.length) {
-            got = arr.map(e => ({
-              title: e.title || e.event || '',
-              country: e.country || '',
-              date: e.date || '',
-              impact: e.importance >= 3 ? 'high' : e.importance === 2 ? 'medium' : 'low',
-              forecast: e.forecast != null ? String(e.forecast) : '',
-              previous: e.previous != null ? String(e.previous) : '',
-              actual: e.actual != null ? String(e.actual) : '',
-            })).filter(e => e.date && e.title);
-          }
-        } catch {}
-      }
-
-      if (got.length) {
-        const seen = new Set();
-        state.calendar = got.filter(e => {
-          const k = e.title + '|' + e.date + '|' + e.country;
-          if (seen.has(k)) return false;
-          seen.add(k);
-          return true;
-        }).sort((a, b) => new Date(a.date) - new Date(b.date));
-        saveLS(LS.calendar, state.calendar);
-        state.sources.calendar = 'ok';
-      } else {
-        state.sources.calendar = state.calendar.length ? 'warn' : 'err';
-      }
-    }
-
-    /* ===== Analysis & Order Plans ===== */
-    function scoreTimeframe(candles) {
-      if (!candles || candles.length < 50) return null;
-      const closes = candles.map(c => c.c);
-      const vols = candles.map(c => c.v);
-      const price = closes.at(-1);
-      const e20 = ema(closes, 20).at(-1);
-      const e50 = ema(closes, 50).at(-1);
-      const e200 = closes.length >= 200 ? ema(closes, 200).at(-1) : null;
-      const rsiVal = rsi(closes, 14);
-      const macdVal = macd(closes);
-      const atrVal = atr(candles, 14);
-      const bb = bollinger(closes, 20, 2);
-      const pv = pivots(candles);
-      const struct = detectStructure(pv);
-      const patterns = candlePatterns(candles);
-      const div = divergence(closes, rsiVal);
-      const avgVol = vols.slice(-20, -1).reduce((a, b) => a + b, 0) / 19;
-      const volRatio = avgVol > 0 ? vols.at(-1) / avgVol : 1;
-      const recentLows = pv.lows.slice(-3).map(p => p.v);
-      const recentHighs = pv.highs.slice(-3).map(p => p.v);
-      const support = recentLows.length ? Math.min(...recentLows) : price * 0.98;
-      const resistance = recentHighs.length ? Math.max(...recentHighs) : price * 1.02;
-
-      let bull = 0, bear = 0;
-      if (e20 > e50 && (!e200 || e50 > e200)) bull += 20;
-      else if (e20 < e50 && (!e200 || e50 < e200)) bear += 20;
-      else if (e20 > e50) bull += 10; else bear += 10;
-
-      if (rsiVal == null) { bull += 5; bear += 5; }
-      else if (rsiVal >= 55 && rsiVal <= 70) bull += 15;
-      else if (rsiVal >= 30 && rsiVal <= 45) bear += 15;
-      else { bull += 6; bear += 6; }
-
-      if (macdVal.line == null) { bull += 5; bear += 5; }
-      else if (macdVal.line > macdVal.signal && macdVal.hist > 0) bull += 15;
-      else if (macdVal.line < macdVal.signal && macdVal.hist < 0) bear += 15;
-      else { bull += 6; bear += 6; }
-
-      if (struct.bos && struct.type === 'صعودی') bull += 20;
-      else if (struct.bos && struct.type === 'نزولی') bear += 20;
-      else if (struct.choch && struct.type.includes('صعودی')) bull += 15;
-      else if (struct.choch && struct.type.includes('نزولی')) bear += 15;
-      else if (struct.type === 'صعودی') bull += 10;
-      else if (struct.type === 'نزولی') bear += 10;
-      else { bull += 5; bear += 5; }
-
-      if (patterns.some(p => ['پوشای صعودی', 'چکش'].includes(p))) bull += 10;
-      else if (patterns.some(p => ['پوشای نزولی', 'شوتینگ'].includes(p))) bear += 10;
-
-      const volBonus = volRatio > 1.5 ? 10 : volRatio > 1.1 ? 5 : 0;
-      if (bull > bear) bull += volBonus; else if (bear > bull) bear += volBonus;
-
-      if (bb) {
-        if (price <= bb.lower * 1.005) bull += 5;
-        else if (price >= bb.upper * 0.995) bear += 5;
-      }
-      if (div > 0) bull += 5; else if (div < 0) bear += 5;
-
-      const direction = bull > bear + 3 ? 'BUY' : bear > bull + 3 ? 'SELL' : 'NEUTRAL';
-      const score = Math.max(bull, bear);
-      return {
-        price, atr: atrVal, rsi: rsiVal, macd: macdVal, bb, structure: struct,
-        patterns, support, resistance, volRatio, bull, bear, direction, score,
-        ema20: e20, ema50: e50, ema200: e200
-      };
-    }
-
-    function multiTFScore(tfMap) {
-      const weights = { '15m': 0.10, '1h': 0.30, '4h': 0.40, '1d': 0.20 };
-      let buy = 0, sell = 0, wSum = 0, ok = 0;
-      for (const [tf, r] of Object.entries(tfMap)) {
-        if (!r) continue;
-        const w = weights[tf] || 0.1;
-        wSum += w; ok++;
-        if (r.direction === 'BUY') buy += r.score * w;
-        else if (r.direction === 'SELL') sell += r.score * w;
-        else { buy += r.score * w * 0.5; sell += r.score * w * 0.5; }
-      }
-      if (!wSum) return { score: 0, direction: 'NEUTRAL', coverage: 0 };
-      const direction = buy > sell + 2 ? 'BUY' : sell > buy + 2 ? 'SELL' : 'NEUTRAL';
-      return { score: Math.max(buy, sell) / wSum, direction, coverage: ok / 4 };
-    }
-
-    function buildOrderPlan(analysis, direction, strategy = 'pullback') {
-      const price = analysis.price;
-      const atrVal = (analysis.atr && analysis.atr > 0) ? analysis.atr : price * 0.012;
-      const support = analysis.support || price * 0.97;
-      const resistance = analysis.resistance || price * 1.03;
-      const ema20 = analysis.ema20 || price;
-      const ema50 = analysis.ema50 || price;
-      const minRR = Math.max(2, Number(state.account.minRR) || 2);
-      const effRR = minRR + 0.05;
-
-      const finish = (entry, sl, orderType, scenario, conditionText) => {
-        if (!(entry > 0) || !(sl > 0) || Math.abs(entry - sl) < 1e-9) return null;
-        let tp1, tp2, tp3;
-        const slDist = Math.abs(entry - sl);
-        if (direction === 'BUY') {
-          tp1 = entry + slDist * effRR;
-          tp2 = entry + slDist * (effRR * 1.5);
-          tp3 = entry + slDist * (effRR * 2.2);
-        } else {
-          tp1 = entry - slDist * effRR;
-          tp2 = entry - slDist * (effRR * 1.5);
-          tp3 = entry - slDist * (effRR * 2.2);
-        }
-        const rr = Math.abs(tp1 - entry) / slDist;
-        return { entry, sl, tp1, tp2, tp3, rr, orderType, slDist, scenario, conditionText, strategy };
-      };
-
-      if (strategy === 'market') {
-        if (direction === 'BUY') {
-          const sl = price - atrVal * 1.5;
-          return finish(price, sl, 'BUY NOW',
-            'ورود لحظه‌ای (Market) در جهت مومنتوم صعودی',
-            `ورود در قیمت فعلی ${fmtPrice(price)} با حد ضرر ${fmtPrice(sl)} (1.5×ATR). در صورت شکست SL، معامله ابطال می‌شود.`);
-        } else {
-          const sl = price + atrVal * 1.5;
-          return finish(price, sl, 'SELL NOW',
-            'ورود لحظه‌ای (Market) در جهت مومنتوم نزولی',
-            `ورود در قیمت فعلی ${fmtPrice(price)} با حد ضرر ${fmtPrice(sl)} (1.5×ATR). در صورت شکست SL، معامله ابطال می‌شود.`);
-        }
-      }
-
-      if (strategy === 'breakout') {
-        if (direction === 'BUY') {
-          const entry = Math.max(resistance + atrVal * 0.15, price + atrVal * 0.2);
-          let sl = Math.min(entry - atrVal * 1.25, resistance - atrVal * 0.25);
-          if (entry - sl > atrVal * 2.2) sl = entry - atrVal * 2.2;
-          return finish(entry, sl, 'BUY STOP',
-            'سناریوی شکست مقاومت (Breakout) و تثبیت بالای آن',
-            `در صورت شکست و تثبیت قیمت بالای مقاومت ${fmtPrice(resistance)} با حجم بالا، سفارش BUY STOP روی ${fmtPrice(entry)} فعال شود. ابطال زیر ${fmtPrice(sl)}.`);
-        } else {
-          const entry = Math.min(support - atrVal * 0.15, price - atrVal * 0.2);
-          let sl = Math.max(entry + atrVal * 1.25, support + atrVal * 0.25);
-          if (sl - entry > atrVal * 2.2) sl = entry + atrVal * 2.2;
-          return finish(entry, sl, 'SELL STOP',
-            'سناریوی شکست حمایت (Breakdown) و تثبیت زیر آن',
-            `در صورت شکست و تثبیت قیمت زیر حمایت ${fmtPrice(support)} با حجم بالا، سفارش SELL STOP روی ${fmtPrice(entry)} فعال شود. ابطال بالای ${fmtPrice(sl)}.`);
-        }
-      }
-
-      if (direction === 'BUY') {
-        const cands = [];
-        if (ema20 < price - atrVal * 0.15 && ema20 > support - atrVal * 0.5) cands.push(ema20);
-        if (ema50 < price - atrVal * 0.15 && ema50 > support - atrVal * 0.5) cands.push(ema50);
-        if (support + atrVal * 0.15 < price - atrVal * 0.15) cands.push(support + atrVal * 0.15);
-        cands.push(price - atrVal * 0.75);
-        cands.push(price - atrVal * 1.15);
-        const valid = cands.filter(c => c > 0 && c < price - atrVal * 0.12).sort((a, b) => b - a);
-        const entry = valid.length ? valid[0] : price - atrVal * 0.8;
-        let sl = Math.min(entry - atrVal * 1.2, support - atrVal * 0.2);
-        if (entry - sl > atrVal * 2.2) sl = entry - atrVal * 2.2;
-        return finish(entry, sl, 'BUY LIMIT',
-          'اصلاح (Pullback) به حمایت/EMA و ادامه روند صعودی',
-          `در صورت ریزش قیمت به ناحیه ${fmtPrice(entry)} و تشکیل کندل برگشتی (چکش/پوشای صعودی) یا تایید RSI بالای ۴۵، سفارش BUY LIMIT ثبت شود. ابطال در صورت شکست ${fmtPrice(sl)}.`);
-      } else {
-        const cands = [];
-        if (ema20 > price + atrVal * 0.15 && ema20 < resistance + atrVal * 0.5) cands.push(ema20);
-        if (ema50 > price + atrVal * 0.15 && ema50 < resistance + atrVal * 0.5) cands.push(ema50);
-        if (resistance - atrVal * 0.15 > price + atrVal * 0.15) cands.push(resistance - atrVal * 0.15);
-        cands.push(price + atrVal * 0.75);
-        cands.push(price + atrVal * 1.15);
-        const valid = cands.filter(c => c > price + atrVal * 0.12).sort((a, b) => a - b);
-        const entry = valid.length ? valid[0] : price + atrVal * 0.8;
-        let sl = Math.max(entry + atrVal * 1.2, resistance + atrVal * 0.2);
-        if (sl - entry > atrVal * 2.2) sl = entry + atrVal * 2.2;
-        return finish(entry, sl, 'SELL LIMIT',
-          'اصلاح صعودی موقت به مقاومت/EMA و ادامه روند نزولی',
-          `در صورت رشد موقت قیمت به ناحیه ${fmtPrice(entry)} و تشکیل کندل برگشتی نزولی (شوتینگ/پوشای نزولی)، سفارش SELL LIMIT ثبت شود. ابطال در صورت عبور از ${fmtPrice(sl)}.`);
-      }
-    }
-
-    function calcPosition(entry, sl) {
-      const risk = state.account.balance * state.account.riskPerTrade;
-      const lossPer = Math.abs(entry - sl);
-      if (lossPer <= 0) return null;
-      const size = risk / lossPer;
-      const notional = size * entry;
-      const margin = notional / state.account.leverage;
-      const fees = notional * 0.001 * 2;
-      return { size, risk, lossPer, notional, margin, fees };
-    }
-
-    function newsRelevantTo(symbol, text) {
-      const t = text.toLowerCase();
-      const map = {
-        BTCUSDT: /bitcoin|btc|crypto|etf/i,
-        ETHUSDT: /ethereum|eth|crypto|defi/i,
-        SOLUSDT: /solana|sol|crypto/i,
-        BNBUSDT: /binance|bnb|crypto/i,
-        XRPUSDT: /ripple|xrp|crypto|sec/i,
-        PAXGUSDT: /gold|xau|paxg|metal|bullion/i,
-      };
-      return map[symbol]?.test(t) || /federal reserve|fomc|rate decision|inflation|cpi|dollar|usd|nonfarm|payroll/i.test(t);
-    }
-
-    function newsScoreForDirection(symbol, direction) {
-      const relevant = state.news.filter(n => newsRelevantTo(symbol, n.title + ' ' + n.desc));
-      if (!relevant.length) return { score: 50 };
-      let pos = 0, neg = 0;
-      relevant.forEach(n => { if (n.direction > 0) pos++; else if (n.direction < 0) neg++; });
-      if (pos > neg + 1) return direction === 'BUY' ? { score: 75 } : { score: 25 };
-      if (neg > pos + 1) return direction === 'SELL' ? { score: 75 } : { score: 25 };
-      return { score: 50 };
-    }
-
-    function calendarScore() {
-      const now = new Date();
-      const in2h = now.getTime() + 2 * 3600 * 1000;
-      const in24h = now.getTime() + 24 * 3600 * 1000;
-      let high2h = false, high24h = false, med = false;
-      for (const e of state.calendar) {
-        const d = new Date(e.date);
-        if (isNaN(d) || d.getTime() < now.getTime()) continue;
-        if (e.impact === 'high') {
-          if (d.getTime() <= in2h) high2h = true;
-          else if (d.getTime() <= in24h) high24h = true;
-        } else if (e.impact === 'medium' && d.getTime() <= in24h) med = true;
-      }
-      if (high2h) return { score: 20, risk: 'very_high' };
-      if (high24h) return { score: 45, risk: 'high' };
-      if (med) return { score: 60, risk: 'medium' };
-      return { score: 70, risk: 'low' };
-    }
-
-    async function fetchAndScoreSymbol(symbol) {
-      const tfs = ['15m', '1h', '4h', '1d'];
-      const results = {};
-      const klinesArr = await Promise.allSettled(tfs.map(tf => fetchKlines(symbol, tf, 220)));
-      tfs.forEach((tf, i) => {
-        results[tf] = klinesArr[i].status === 'fulfilled' ? scoreTimeframe(klinesArr[i].value) : null;
-      });
-      const mtf = multiTFScore(results);
-      const primary = results['4h'] || results['1h'] || results['15m'];
-      return { results, mtf, primary };
-    }
-
-    async function analyzeSymbol(symbol) {
-      try {
-        const { mtf, primary, results } = await fetchAndScoreSymbol(symbol);
-        if (!primary || mtf.direction === 'NEUTRAL' || mtf.coverage < 0.5) return null;
-
-        const newsS = newsScoreForDirection(symbol, mtf.direction);
-        const calS = calendarScore();
-        const dq = mtf.coverage * 100;
-        const finalScore = mtf.score * 0.50 + newsS.score * 0.25 + calS.score * 0.15 + dq * 0.10;
-
-        let autoStrategy = 'pullback';
-        const distToRes = (primary.resistance - primary.price) / primary.price;
-        const distToSup = (primary.price - primary.support) / primary.price;
-        if (mtf.direction === 'BUY' && distToRes < 0.008 && finalScore >= 68) autoStrategy = 'breakout';
-        else if (mtf.direction === 'SELL' && distToSup < 0.008 && finalScore >= 68) autoStrategy = 'breakout';
-        else if (finalScore >= 78 && Math.abs(primary.price - primary.ema20) < primary.atr * 1.0) autoStrategy = 'market';
-
-        let signalType = 'WAIT', reason = '', canAct = false, plan = null;
-
-        if (calS.risk === 'very_high') {
-          reason = 'رویداد مهم اقتصادی (High) در ۲ ساعت آینده — ورود جدید توصیه نمی‌شود';
-        } else {
-          const openCount = state.orders.filter(o => o.status === 'OPEN' || o.status === 'PENDING').length;
-          const currentRisk = state.orders.filter(o => o.status === 'OPEN' || o.status === 'PENDING').reduce((s, o) => s + (o.riskAmount || 0), 0);
-          const maxRiskAmt = state.account.balance * state.account.maxRisk;
-          const newRisk = state.account.balance * state.account.riskPerTrade;
-          if (openCount >= state.account.maxOpenTrades) {
-            reason = 'حداکثر تعداد معاملات باز پر است';
-          } else if (currentRisk + newRisk > maxRiskAmt) {
-            reason = 'محدودیت ریسک باز پر شده است';
-          } else if (finalScore < 60) {
-            reason = `امتیاز نهایی (${finalScore.toFixed(1)}) کمتر از حد ورود (۶۰) است`;
-          } else {
-            plan = buildOrderPlan(primary, mtf.direction, autoStrategy);
-            if (!plan) { reason = 'سطوح معاملاتی نامعتبر'; }
-            else if (plan.rr < state.account.minRR - 0.05) {
-              reason = `R:R کمتر از حداقل (${plan.rr.toFixed(2)} < ${state.account.minRR})`;
-              plan = null;
-            } else {
-              signalType = plan.orderType;
-              reason = finalScore >= 75 ? 'سیگنال با امتیاز بالا (اجرایی/شرطی معتبر)' : 'سیگنال شرطی (Pullback/Breakout)';
-              canAct = true;
-            }
-          }
-        }
-
-        const pos = plan ? calcPosition(plan.entry, plan.sl) : null;
-        return {
-          symbol: symbol.replace('USDT', ''),
-          symbolFull: symbol,
-          direction: mtf.direction,
-          signalType, reason, canAct,
-          finalScore: +finalScore.toFixed(1),
-          techScore: +mtf.score.toFixed(1),
-          newsScore: newsS.score,
-          calendarScore: calS.score,
-          currentPrice: primary.price,
-          atr: primary.atr,
-          levels: plan,
-          position: pos,
-          scenario: plan?.scenario || '',
-          conditionText: plan?.conditionText || '',
-          timeframeUsed: results['4h'] ? '4h' : results['1h'] ? '1h' : '15m',
-          timestamp: Date.now(),
-        };
-      } catch { return null; }
-    }
-
-    async function runFullScan() {
-      if (state.scanning) return;
-      state.scanning = true;
-      state.sources = { binance: null, rss: null, calendar: null, metals: null, oil: null, iran: null };
-      const fab = $('#fabScan');
-      if (fab) fab.classList.add('spinning');
-      render();
-
-      // Metals first so Iran gold/coin fallback can use world gold + free-market USD
-      await fetchMetals();
-      await Promise.allSettled([fetchNews(), fetchCalendar(), fetchOil(), fetchIranUSD()]);
-      const results = await Promise.allSettled(SYMBOLS.map(s => analyzeSymbol(s.sym)));
-      const signals = results
-        .filter(r => r.status === 'fulfilled' && r.value)
-        .map(r => r.value)
-        .sort((a, b) => b.finalScore - a.finalScore)
-        .slice(0, 6);
-
-      if (state.sources.binance !== 'ok') state.sources.binance = 'err';
-      state.signals = signals;
-      saveLS(LS.signals, signals);
-
-      state.scanning = false;
-      if (fab) fab.classList.remove('spinning');
-
-      if (signals.length > 0) {
-        toast('اسکن کامل انجام شد — ' + signals.length + ' سیگنال', 'ok');
-      } else {
-        const anyOk = Object.values(state.sources).some(v => v === 'ok');
-        if (!anyOk) toast('هیچ منبعی پاسخ نداد! اتصال اینترنت/VPN را بررسی کنید', 'err', 5000);
-        else toast('اسکن انجام شد اما سیگنال معتبری یافت نشد', 'warn', 4000);
-      }
-      render();
-    }
-
-    async function refreshIranLive() {
-      toast('در حال دریافت مجدد نرخ آزاد دلار و طلا...', 'ok');
-      await fetchMetals();
-      await fetchIranUSD();
-      render();
-      if (state.iran.source === 'official-ref') {
-        toast('هنوز به منابع بازار آزاد دسترسی نبود؛ نرخ رسمی نمایش داده می‌شود', 'warn', 4000);
-      } else {
-        toast('نرخ آزاد با موفقیت دریافت شد', 'ok');
-      }
-    }
-
-    /* ===== Orders ===== */
-    function registerOrder(sig) {
-      if (!sig.levels || !sig.position) { toast('سطوح معامله نامعتبر', 'err'); return; }
-      const order = {
-        id: 'ord_' + Date.now(),
-        symbol: sig.symbolFull,
-        direction: sig.direction,
-        signalType: sig.signalType,
-        entry: sig.levels.entry, sl: sig.levels.sl,
-        tp1: sig.levels.tp1, tp2: sig.levels.tp2, tp3: sig.levels.tp3,
-        rr: sig.levels.rr,
-        size: sig.position.size,
-        riskAmount: sig.position.risk,
-        notional: sig.position.notional,
-        margin: sig.position.margin,
-        fees: sig.position.fees,
-        scenario: sig.levels.scenario || sig.scenario || '',
-        conditionText: sig.levels.conditionText || sig.conditionText || '',
-        status: 'PENDING',
-        createdAt: Date.now(),
-        closedAt: null, result: null, pnl: null, realR: null,
-      };
-      state.orders.unshift(order);
-      saveLS(LS.orders, state.orders);
-      toast('سفارش ثبت شد: ' + order.symbol + ' ' + order.signalType, 'ok');
-      render();
-    }
-    function markOrderStatus(id, status) {
-      const o = state.orders.find(x => x.id === id);
-      if (!o) return;
-      o.status = status;
-      saveLS(LS.orders, state.orders);
-      toast('وضعیت به ' + status + ' تغییر کرد', 'ok');
-      render();
-    }
-    function closeOrderWithResult(id, result) {
-      const o = state.orders.find(x => x.id === id);
-      if (!o) return;
-      o.status = 'CLOSED';
-      o.closedAt = Date.now();
-      o.result = result;
-      const isBuy = o.direction === 'BUY';
-      const exit = result === 'win' ? o.tp1 : result === 'loss' ? o.sl : o.entry;
-      const pnl = isBuy ? (exit - o.entry) * o.size : (o.entry - exit) * o.size;
-      const riskAmt = Math.abs(o.entry - o.sl) * o.size;
-      o.pnl = pnl - (o.fees || 0);
-      o.realR = riskAmt > 0 ? (o.pnl / riskAmt) : 0;
-      saveLS(LS.orders, state.orders);
-      toast(`نتیجه ثبت شد: ${result} — PnL: ${fmt(o.pnl, 2)}$`, 'ok');
-      render();
-    }
-    function deleteOrder(id) {
-      state.orders = state.orders.filter(o => o.id !== id);
-      saveLS(LS.orders, state.orders);
-      toast('سفارش حذف شد', 'warn');
-      render();
-    }
-
-    /* ===== Self Tests (Unit + Live) ===== */
-    function runSelfTests() {
-      const results = [];
-      const check = (name, cond, detail = '') => results.push({ name, pass: !!cond, detail });
-
-      // Unit tests
-      check('تبدیل دلار ریالی (2,900,000) به تومان = 290,000', toTomanUSD('2,900,000') === 290000, 'got ' + toTomanUSD('2,900,000'));
-      check('دلار تومانی (290,000) دست‌نخورده بماند', toTomanUSD('290000') === 290000, 'got ' + toTomanUSD('290000'));
-      check('طلای ۱۸ (247,000,000 ریال) → 24,700,000 تومان', toTomanGold('247000000') === 24700000, 'got ' + toTomanGold('247000000'));
-      check('سکه امامی (2,500,000,000 ریال) → 250,000,000 تومان', toTomanCoin('2500000000', 24700000) === 250000000, 'got ' + toTomanCoin('2500000000', 24700000));
-
-      const g = calcIranGoldFromWorld(3657, 290000);
-      check('طلای ۱۸ محاسبه‌ای با طلای 3657$ و دلار 290k بین 23M تا 27M', g.gold18 > 23000000 && g.gold18 < 27000000, `gold18=${g.gold18}`);
-      check('سکه امامی محاسبه‌ای بین 230M تا 270M', g.coin > 230000000 && g.coin < 270000000, `coin=${g.coin}`);
-
-      const mock = { price: 100, atr: 2, support: 94, resistance: 106, ema20: 97, ema50: 95 };
-      const pbBuy = buildOrderPlan(mock, 'BUY', 'pullback');
-      check('Pullback BUY: ورود < قیمت فعلی و SL < ورود و TP1 > ورود و RR >= 2',
-        pbBuy && pbBuy.entry < 100 && pbBuy.sl < pbBuy.entry && pbBuy.tp1 > pbBuy.entry && pbBuy.rr >= 2,
-        pbBuy ? `entry=${fmtPrice(pbBuy.entry)} sl=${fmtPrice(pbBuy.sl)} rr=${pbBuy.rr.toFixed(2)}` : 'null');
-      const pbSell = buildOrderPlan(mock, 'SELL', 'pullback');
-      check('Pullback SELL: ورود > قیمت فعلی و SL > ورود و TP1 < ورود و RR >= 2',
-        pbSell && pbSell.entry > 100 && pbSell.sl > pbSell.entry && pbSell.tp1 < pbSell.entry && pbSell.rr >= 2,
-        pbSell ? `entry=${fmtPrice(pbSell.entry)} sl=${fmtPrice(pbSell.sl)} rr=${pbSell.rr.toFixed(2)}` : 'null');
-      const boBuy = buildOrderPlan(mock, 'BUY', 'breakout');
-      check('Breakout BUY: ورود > مقاومت (106) و SL < ورود', boBuy && boBuy.entry > 106 && boBuy.sl < boBuy.entry, boBuy ? `entry=${fmtPrice(boBuy.entry)}` : 'null');
-      const mkSell = buildOrderPlan(mock, 'SELL', 'market');
-      check('Market SELL: ورود = 100 و SL > 100 و TP1 < 100', mkSell && mkSell.entry === 100 && mkSell.sl > 100 && mkSell.tp1 < 100, mkSell ? `sl=${fmtPrice(mkSell.sl)}` : 'null');
-
-      const oldCal = state.calendar;
-      state.calendar = [{ date: new Date(Date.now() + 3600 * 1000).toISOString(), impact: 'high', title: 'CPI', country: 'US' }];
-      const cal = calendarScore();
-      check('رویداد High در ۱ ساعت آینده → ریسک very_high و امتیاز 20', cal.risk === 'very_high' && cal.score === 20, `risk=${cal.risk}`);
-      state.calendar = oldCal;
-
-      check('News: rate cut → +1', newsDirection('Fed signals rate cut dovish') === 1);
-      check('News: rate hike → -1', newsDirection('Fed rate hike hawkish tightening') === -1);
-      check('News: attack → -1', newsDirection('Missile attack escalation in region') === -1);
-
-      // Live diagnostics (actual current data)
-      const liveSrc = state.iran.source;
-      check('داده زنده: نرخ دلار از بازار آزاد باشد (نه رسمی)',
-        liveSrc === 'tgju' || liveSrc === 'crypto-exchange',
-        `source=${liveSrc} usd=${state.iran.usd}`);
-      check('داده زنده: دلار آزاد منطقی (> 200,000 تومان)',
-        state.iran.usd > 200000,
-        `usd=${state.iran.usd}`);
-      check('داده زنده: طلای ۱۸ بین 15M تا 45M تومان',
-        state.iran.gold18 > 15000000 && state.iran.gold18 < 45000000,
-        `gold18=${state.iran.gold18}`);
-      check('داده زنده: سکه امامی بین 120M تا 400M تومان',
-        state.iran.coin > 120000000 && state.iran.coin < 400000000,
-        `coin=${state.iran.coin}`);
-      check('داده زنده: تقویم اقتصادی رویداد دارد',
-        state.calendar.length > 0 && state.sources.calendar === 'ok',
-        `count=${state.calendar.length} src=${state.sources.calendar}`);
-      check('داده زنده: قیمت نفت واقعی دریافت شد (> $20)',
-        state.oil.price > 20 && state.sources.oil === 'ok',
-        `oil=${state.oil.price} src=${state.sources.oil}`);
-      check('داده زنده: سیگنال‌ها تولید شده‌اند',
-        state.signals.length > 0,
-        `signals=${state.signals.length}`);
-
-      const passed = results.filter(r => r.pass).length;
-      const allPass = passed === results.length;
-      toast(allPass ? `✅ همه تست‌ها پاس شد (${passed}/${results.length})` : `⚠️ ${passed}/${results.length} تست پاس شد — جزئیات در تنظیمات`, allPass ? 'ok' : 'warn', 4000);
-      return results;
-    }
-
-    /* ===== Views ===== */
-    function priceCard(ico, label, value, unit, showSub) {
-      let sub = '—';
-      if (showSub) {
-        if (state.iran.source === 'tgju') sub = 'بازار آزاد (TGJU)';
-        else if (state.iran.source === 'crypto-exchange') sub = 'بازار آزاد (USDT/تومان)';
-        else if (state.iran.source === 'official-ref') sub = '⚠️ نرخ رسمی (بازار آزاد دریافت نشد)';
-        else sub = 'نامشخص';
-      } else if (value) {
-        sub = new Date(state.metals.updated || Date.now()).toLocaleTimeString('fa-IR');
-      }
-      let val = '—';
-      if (value) {
-        if (unit === 'تومان') val = fmt(value, 0) + ' تومان';
-        else val = '$' + fmt(value, 2);
-      }
-      return `
-        <div class="price-card">
-          <div class="price-head"><span>${label}</span><span class="price-ico">${ico}</span></div>
-          <div class="price-val">${val}</div>
-          <div class="price-sub">${sub}</div>
-        </div>
-      `;
-    }
-
-    function iranCalcRow() {
-      const gold18 = state.iran.gold18;
-      const coin = state.iran.coin;
-      if (!gold18 && !coin) return '';
-      const exact = state.iran.source === 'tgju';
-      const isOfficial = state.iran.source === 'official-ref';
-      return `
-        <div class="grid-stats two" style="margin-top:8px;">
-          <div class="stat-card" style="--accent: var(--orange);">
-            <div class="stat-icon orange">🪙</div>
-            <div class="stat-info">
-              <div class="stat-label">طلای ۱۸ عیار (هر گرم)</div>
-              <div class="stat-value">${fmt(gold18, 0)} <span style="font-size:11px;color:var(--text-3);font-weight:400;">تومان</span></div>
-            </div>
-          </div>
-          <div class="stat-card" style="--accent: var(--green);">
-            <div class="stat-icon green">🪙</div>
-            <div class="stat-info">
-              <div class="stat-label">سکه امامی</div>
-              <div class="stat-value">${fmt(coin, 0)} <span style="font-size:11px;color:var(--text-3);font-weight:400;">تومان</span></div>
-            </div>
-          </div>
-        </div>
-        <div style="font-size:11px;color:var(--text-3);margin-top:6px;padding-right:4px;">
-          ${exact ? 'منبع طلا/سکه: بازار آزاد (TGJU)' : isOfficial ? '⚠️ محاسبه‌شده با نرخ رسمی (نادرست نسبت به بازار آزاد)' : 'محاسبه‌شده از طلای جهانی × دلار آزاد تومانی'}
-        </div>
-      `;
-    }
-
-    function viewDashboard() {
-      const acc = state.account;
-      const openOrders = state.orders.filter(o => o.status === 'OPEN' || o.status === 'PENDING');
-      const openRisk = openOrders.reduce((s, o) => s + (o.riskAmount || 0), 0);
-      const maxRiskAmt = acc.balance * acc.maxRisk;
-      const freeRisk = Math.max(0, maxRiskAmt - openRisk);
-      const activeSignals = state.signals.filter(s => s.signalType !== 'WAIT');
-      const bestSig = state.signals.find(s => s.signalType !== 'WAIT') || state.signals[0];
-      const src = state.sources;
-      const srcClass = (v) => v === 'ok' ? 'ok' : v === 'err' ? 'err' : 'warn';
-      const srcLabel = (v) => v === 'ok' ? 'آنلاین' : v === 'err' ? 'قطع' : v === 'warn' ? 'ناپایدار' : 'در انتظار';
-      const showOfficialWarn = state.iran.source === 'official-ref';
-
-      return `
-        <section class="hero">
-          <div class="hero-content">
-            <div class="hero-badge">
-              <span class="hero-badge-dot"></span>
-              <span>موتور تحلیل فعال</span>
-            </div>
-            <h1 class="hero-title">تحلیل هوشمند بازارهای مالی</h1>
-            <p class="hero-sub">ترکیب موتور تکنیکال چندتایم‌فریمی، تحلیل اخبار و تقویم اقتصادی برای صدور سیگنال‌های شرطی دقیق</p>
-            <div class="hero-actions">
-              <button class="scan-btn ${state.scanning ? 'spinning' : ''}" id="scanBtn" ${state.scanning ? 'disabled' : ''}>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-                  <path d="M21 12a9 9 0 11-6.22-8.56"/>
-                  <path d="M21 3v6h-6"/>
-                </svg>
-                <span>${state.scanning ? 'در حال اسکن...' : 'شروع اسکن کامل'}</span>
-              </button>
-              <div class="hero-meta">
-                <div class="hero-meta-item"><span>📊</span> <strong>${state.signals.length}</strong> سیگنال</div>
-                <div class="hero-meta-item"><span>📰</span> <strong>${state.news.length}</strong> خبر</div>
-                <div class="hero-meta-item"><span>📅</span> <strong>${state.calendar.length}</strong> رویداد</div>
-              </div>
-            </div>
-          </div>
-          <svg class="hero-chart" viewBox="0 0 600 100" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="heroGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#10b981" stop-opacity=".6"/>
-                <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
-              </linearGradient>
-            </defs>
-            <path d="M0,75 L50,65 L100,70 L150,50 L200,55 L250,40 L300,45 L350,28 L400,35 L450,18 L500,25 L550,12 L600,20 L600,100 L0,100 Z" fill="url(#heroGrad)"/>
-            <path d="M0,75 L50,65 L100,70 L150,50 L200,55 L250,40 L300,45 L350,28 L400,35 L450,18 L500,25 L550,12 L600,20" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </section>
-
-        ${showOfficialWarn ? `
-          <div class="warn-banner">
-            <span>⚠️ نرخ دلار آزاد از منابع ایرانی دریافت نشد و اعداد فعلی بر پایه نرخ رسمی (${fmt(state.iran.usd, 0)} تومان) هستند.</span>
-            <button class="btn btn-ghost btn-sm" id="retryIranBtn">🔄 دریافت مجدد نرخ آزاد</button>
-          </div>
-        ` : ''}
-
-        <h2 class="section-title">حساب و ریسک</h2>
-        <div class="grid-stats">
-          <div class="stat-card" style="--accent: var(--green);">
-            <div class="stat-icon green">💰</div>
-            <div class="stat-info"><div class="stat-label">موجودی</div><div class="stat-value">$${fmt(acc.balance, 2)}</div></div>
-          </div>
-          <div class="stat-card" style="--accent: var(--blue);">
-            <div class="stat-icon blue">🎯</div>
-            <div class="stat-info"><div class="stat-label">ریسک پایه</div><div class="stat-value">${fmtPct(acc.riskPerTrade)}</div></div>
-          </div>
-          <div class="stat-card" style="--accent: var(--orange);">
-            <div class="stat-icon orange">⚠️</div>
-            <div class="stat-info"><div class="stat-label">ریسک باز</div><div class="stat-value">$${fmt(openRisk, 2)}</div></div>
-          </div>
-          <div class="stat-card" style="--accent: var(--purple);">
-            <div class="stat-icon purple">🆓</div>
-            <div class="stat-info"><div class="stat-label">ریسک آزاد</div><div class="stat-value">$${fmt(freeRisk, 2)}</div></div>
-          </div>
-        </div>
-
-        <h2 class="section-title">وضعیت بازار</h2>
-        <div class="grid-stats three">
-          <div class="stat-card" style="--accent: var(--blue);">
-            <div class="stat-icon blue">📋</div>
-            <div class="stat-info"><div class="stat-label">معاملات باز</div><div class="stat-value">${openOrders.length} از ${acc.maxOpenTrades}</div></div>
-          </div>
-          <div class="stat-card" style="--accent: var(--green);">
-            <div class="stat-icon green">📡</div>
-            <div class="stat-info"><div class="stat-label">سیگنال فعال</div><div class="stat-value">${activeSignals.length}</div></div>
-          </div>
-          <div class="stat-card" style="--accent: var(--orange);">
-            <div class="stat-icon orange">⭐</div>
-            <div class="stat-info"><div class="stat-label">بهترین فرصت</div><div class="stat-value">${bestSig ? bestSig.symbol : '—'}</div></div>
-          </div>
-        </div>
-
-        <h2 class="section-title">منابع داده</h2>
-        <div class="sources-grid">
-          ${[
-            ['Crypto / Klines', src.binance], ['RSS News', src.rss], ['Calendar', src.calendar],
-            ['Metals (Gold/Silver)', src.metals], ['Oil', src.oil], ['Iran USD / Gold / Coin', src.iran],
-          ].map(([n, v]) => `
-            <div class="source-item">
-              <span class="source-dot ${srcClass(v)}"></span>
-              <span class="source-name">${n}</span>
-              <span class="source-status">${srcLabel(v)}</span>
-            </div>
-          `).join('')}
-        </div>
-
-        <h2 class="section-title">قیمت لحظه‌ای</h2>
-        <div class="price-grid">
-          ${priceCard('🥇', 'طلای جهانی', state.metals.gold, '$')}
-          ${priceCard('🥈', 'نقره', state.metals.silver, '$')}
-          ${priceCard('🛢', 'نفت', state.oil.price, '$')}
-          ${priceCard('💵', 'دلار آمریکا (آزاد)', state.iran.usd, 'تومان', true)}
-        </div>
-        ${iranCalcRow()}
-      `;
-    }
-
-    function renderSignalCard(sig, custom = false) {
-      const cls = sig.direction === 'BUY' ? 'buy' : sig.direction === 'SELL' ? 'sell' : 'wait';
-      const typeCls = sig.signalType.includes('BUY') ? 'buy' : sig.signalType.includes('SELL') ? 'sell' : 'wait';
-      const lv = sig.levels, pos = sig.position;
-      const livePrice = sig.currentPrice != null ? sig.currentPrice : (lv ? lv.entry : null);
-      const dirLabel = sig.direction === 'BUY' ? 'صعودی' : sig.direction === 'SELL' ? 'نزولی' : 'خنثی';
-
-      if (sig.signalType === 'WAIT' && !custom) {
-        return `
-          <div class="signal-card wait">
-            <div class="signal-head">
-              <div>
-                <div class="signal-symbol">
-                  ${sig.symbol}
-                  <span class="badge gray">${sig.timeframeUsed}</span>
-                  <span class="badge orange">جهت: ${dirLabel}</span>
-                </div>
-                <div class="signal-live">
-                  💹 قیمت لحظه‌ای: <strong>${fmtPrice(livePrice)}</strong>
-                  ${sig.atr ? `<span>• نوسان ATR: ${fmtPrice(sig.atr)}</span>` : ''}
-                </div>
-                <div class="signal-scores">
-                  <span>🎯 نهایی: <strong>${sig.finalScore}</strong></span>
-                  <span>📊 تکنیکال: <strong>${sig.techScore}</strong></span>
-                  <span>📰 اخبار: <strong>${sig.newsScore}</strong></span>
-                  <span>📅 تقویم: <strong>${sig.calendarScore}</strong></span>
-                </div>
-              </div>
-              <span class="signal-type wait">WAIT</span>
-            </div>
-            <div class="signal-reason">⏳ ورود فعلی توصیه نمی‌شود — ${sig.reason}</div>
-          </div>
-        `;
-      }
-
-      return `
-        <div class="signal-card ${cls}">
-          <div class="signal-head">
-            <div>
-              <div class="signal-symbol">
-                ${sig.symbol}
-                <span class="badge gray">${sig.timeframeUsed}</span>
-                <span class="badge ${cls}">جهت: ${dirLabel}</span>
-              </div>
-              <div class="signal-live">
-                💹 قیمت لحظه‌ای تحلیل: <strong>${fmtPrice(livePrice)}</strong>
-                ${sig.atr ? `<span>• نوسان ATR: ${fmtPrice(sig.atr)}</span>` : ''}
-              </div>
-              <div class="signal-scores">
-                <span>🎯 نهایی: <strong>${sig.finalScore}</strong></span>
-                <span>📊 تکنیکال: <strong>${sig.techScore}</strong></span>
-                <span>📰 اخبار: <strong>${sig.newsScore}</strong></span>
-                <span>📅 تقویم: <strong>${sig.calendarScore}</strong></span>
-              </div>
-            </div>
-            <span class="signal-type ${typeCls}">${sig.signalType}</span>
-          </div>
-          ${sig.scenario ? `<div class="signal-condition">🧭 سناریو: <strong>${sig.scenario}</strong></div>` : ''}
-          ${lv ? `
-            <div class="signal-grid">
-              <div class="sig-cell"><div class="sig-cell-label">قیمت لحظه‌ای</div><div class="sig-cell-val">${fmtPrice(livePrice)}</div></div>
-              <div class="sig-cell"><div class="sig-cell-label">${sig.signalType.includes('LIMIT') || sig.signalType.includes('STOP') ? 'ورود شرطی' : 'ورود'}</div><div class="sig-cell-val">${fmtPrice(lv.entry)}</div></div>
-              <div class="sig-cell"><div class="sig-cell-label">حد ضرر</div><div class="sig-cell-val sell">${fmtPrice(lv.sl)}</div></div>
-              <div class="sig-cell"><div class="sig-cell-label">هدف ۱</div><div class="sig-cell-val buy">${fmtPrice(lv.tp1)}</div></div>
-            </div>
-            <div class="signal-grid" style="grid-template-columns:repeat(3,1fr);">
-              <div class="sig-cell"><div class="sig-cell-label">هدف ۲</div><div class="sig-cell-val buy">${fmtPrice(lv.tp2)}</div></div>
-              <div class="sig-cell"><div class="sig-cell-label">هدف ۳</div><div class="sig-cell-val buy">${fmtPrice(lv.tp3)}</div></div>
-              <div class="sig-cell"><div class="sig-cell-label">R:R</div><div class="sig-cell-val">${fmt(lv.rr, 2)}</div></div>
-            </div>
-            <div class="signal-meta">
-              <span>📦 حجم: <strong>${fmt(pos.size, 4)}</strong></span>
-              <span>💰 مارجین: <strong>$${fmt(pos.margin, 2)}</strong></span>
-              <span>💸 کارمزد: <strong>$${fmt(pos.fees, 2)}</strong></span>
-              <span>⚠️ ریسک: <strong>$${fmt(pos.risk, 2)}</strong></span>
-            </div>
-          ` : `<div class="signal-reason">سطوح معامله نامعتبر</div>`}
-          ${sig.conditionText ? `<div class="signal-condition">📌 شرط فعال‌سازی: ${sig.conditionText}</div>` : ''}
-          <div class="signal-reason">🔎 وضعیت: <strong>${sig.signalType}</strong> — ${sig.reason}</div>
-          <div class="signal-actions">
-            ${(sig.canAct || custom) && lv ? `<button class="btn btn-primary btn-sm" data-register="${custom ? 'custom' : sig.symbolFull}">📝 ثبت سفارش</button>` : ''}
-            <button class="btn btn-ghost btn-sm" data-copy="${custom ? 'custom' : sig.symbolFull}">📋 کپی جزئیات</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function viewSignals() {
-      const customCard = `
-        <div class="card" style="margin-bottom:14px;">
-          <h2 class="section-title" style="margin-top:0;">تحلیل سفارشی و سناریوی شرطی</h2>
-          <div class="form-grid cols3">
-            <div class="form-group">
-              <label>دارایی</label>
-              <select id="customSymbol">
-                ${SYMBOLS.map(s => `<option value="${s.sym}">${s.name}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group">
-              <label>سناریو</label>
-              <select id="customStrategy">
-                <option value="pullback">اصلاح و ریتریس (Pullback Limit)</option>
-                <option value="breakout">شکست سطح (Breakout Stop)</option>
-                <option value="market">ورود لحظه‌ای (Market)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>جهت</label>
-              <select id="customDirection">
-                <option value="auto">تشخیص خودکار (تکنیکال)</option>
-                <option value="BUY">خرید (BUY)</option>
-                <option value="SELL">فروش (SELL)</option>
-              </select>
-            </div>
-          </div>
-          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <button class="btn btn-primary" id="customAnalyzeBtn">🎯 محاسبه سفارش سفارشی</button>
-            <span style="font-size:11.5px;color:var(--text-3);">برای مثال: سفارش Limit روی ناحیه اصلاح/حمایت با SL و TP دقیق</span>
-          </div>
-          <div id="customResult" style="margin-top:14px;">
-            ${state.customPlan ? renderSignalCard(state.customPlan, true) : ''}
-          </div>
-        </div>
-      `;
-
-      const legend = `
-        <div class="legend-box">
-          <div class="legend-row">
-            <strong style="color:var(--text);">راهنما:</strong>
-            <span class="legend-item"><span class="legend-bar green"></span> نوار سبز = جهت صعودی (BUY)</span>
-            <span class="legend-item"><span class="legend-bar red"></span> نوار قرمز = جهت نزولی (SELL)</span>
-            <span class="legend-item"><span class="legend-bar orange"></span> نوار نارنجی = خنثی / WAIT</span>
-          </div>
-          <div style="font-size:11.5px;color:var(--text-3);">
-            اگر برچسب <strong>WAIT</strong> باشد، هیچ سطح ورود/SL/TP نمایش داده نمی‌شود چون فعلاً ورود توصیه نمی‌شود (امتیاز &lt; ۶۰، خبر High نزدیک، یا پر بودن سقف ریسک). برای سفارش شرطی روی اصلاح/شکست، از «تحلیل سفارشی» بالا استفاده کن.
-          </div>
-        </div>
-      `;
-
-      const list = !state.signals.length
-        ? emptyView('🎯', 'هنوز سیگنالی تولید نشده', 'دکمه «شروع اسکن کامل» را بزنید یا از تحلیل سفارشی بالا استفاده کنید.')
-        : `
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap;">
-            <div style="font-size:13px;color:var(--text-2);">${state.signals.length} سیگنال یافت شد</div>
-            <button class="btn btn-primary" id="scanBtn2" ${state.scanning ? 'disabled' : ''}>
-              ${state.scanning ? '<span class="spinner"></span> در حال اسکن...' : '🚀 اسکن مجدد'}
-            </button>
-          </div>
-          ${state.signals.map(sig => renderSignalCard(sig)).join('')}
-        `;
-
-      return customCard + legend + list;
-    }
-
-    function statusLabel(s) {
-      return { PENDING: 'در انتظار', OPEN: 'باز', CLOSED: 'بسته شده', CANCELLED: 'لغو شده' }[s] || s;
-    }
-    function statusColor(s) {
-      return { PENDING: 'orange', OPEN: 'blue', CLOSED: 'green', CANCELLED: 'gray' }[s] || 'gray';
-    }
-    function renderOrderCard(o) {
-      const cls = o.direction === 'BUY' ? 'buy' : 'sell';
-      const pnlStr = o.pnl != null ? `${o.pnl >= 0 ? '+' : ''}$${fmt(o.pnl, 2)}` : '—';
-      const pnlColor = o.pnl == null ? '' : o.pnl >= 0 ? 'buy' : 'sell';
-      return `
-        <div class="order-card ${cls} ${o.status === 'CLOSED' ? 'closed' : ''}">
-          <div class="order-head">
-            <div>
-              <div class="order-symbol">${o.symbol} <span class="badge ${cls}">${o.signalType}</span></div>
-              <div class="order-date">${new Date(o.createdAt).toLocaleString('fa-IR')}</div>
-            </div>
-            <span class="badge ${statusColor(o.status)}">${statusLabel(o.status)}</span>
-          </div>
-          ${o.scenario ? `<div class="signal-condition" style="margin-bottom:8px;">🧭 ${o.scenario}</div>` : ''}
-          <div class="order-details">
-            <div class="sig-cell"><div class="sig-cell-label">ورود</div><div class="sig-cell-val">${fmtPrice(o.entry)}</div></div>
-            <div class="sig-cell"><div class="sig-cell-label">حد ضرر</div><div class="sig-cell-val sell">${fmtPrice(o.sl)}</div></div>
-            <div class="sig-cell"><div class="sig-cell-label">هدف ۱</div><div class="sig-cell-val buy">${fmtPrice(o.tp1)}</div></div>
-            <div class="sig-cell"><div class="sig-cell-label">حجم</div><div class="sig-cell-val">${fmt(o.size, 4)}</div></div>
-          </div>
-          ${o.result ? `
-            <div class="order-details">
-              <div class="sig-cell"><div class="sig-cell-label">نتیجه</div><div class="sig-cell-val ${o.result === 'win' ? 'buy' : o.result === 'loss' ? 'sell' : ''}">${o.result}</div></div>
-              <div class="sig-cell"><div class="sig-cell-label">PnL</div><div class="sig-cell-val ${pnlColor}">${pnlStr}</div></div>
-              <div class="sig-cell"><div class="sig-cell-label">R واقعی</div><div class="sig-cell-val">${fmt(o.realR, 2)}</div></div>
-              <div class="sig-cell"><div class="sig-cell-label">بسته‌شده</div><div class="sig-cell-val">${new Date(o.closedAt).toLocaleDateString('fa-IR')}</div></div>
-            </div>
-          ` : ''}
-          <div class="order-actions">
-            ${o.status === 'PENDING' ? `
-              <button class="btn btn-ghost btn-sm" data-order-open="${o.id}">باز کردن</button>
-              <button class="btn btn-ghost btn-sm" data-order-cancel="${o.id}">لغو</button>
-            ` : ''}
-            ${o.status === 'OPEN' ? `
-              <button class="btn btn-ghost btn-sm" data-order-win="${o.id}">✅ برد</button>
-              <button class="btn btn-ghost btn-sm" data-order-loss="${o.id}">❌ باخت</button>
-              <button class="btn btn-ghost btn-sm" data-order-be="${o.id}">➖ سربه‌سر</button>
-            ` : ''}
-            ${o.status === 'CLOSED' || o.status === 'CANCELLED' ? `
-              <button class="btn btn-danger btn-sm" data-order-del="${o.id}">🗑 حذف</button>
-            ` : ''}
-          </div>
-        </div>
-      `;
-    }
-
-    function viewOrders() {
-      if (!state.orders.length) return emptyView('📋', 'سفارشی ثبت نشده', 'از صفحه سیگنال‌ها سفارش ثبت کنید.');
-      const groups = { PENDING: [], OPEN: [], CLOSED: [], CANCELLED: [] };
-      state.orders.forEach(o => { (groups[o.status] = groups[o.status] || []).push(o); });
-      return ['OPEN', 'PENDING', 'CLOSED', 'CANCELLED'].map(st => {
-        if (!groups[st].length) return '';
-        return `<h2 class="section-title">${statusLabel(st)} (${groups[st].length})</h2>` +
-          groups[st].map(o => renderOrderCard(o)).join('');
-      }).join('');
-    }
-
-    function viewNews() {
-      if (!state.news.length) return emptyView('📰', 'اخباری بارگذاری نشده', 'یک اسکن کامل انجام دهید.');
-      return `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;">
-          <div style="font-size:13px;color:var(--text-2);">${state.news.length} خبر</div>
-          <button class="btn btn-ghost" id="refreshNewsBtn">🔄 بروزرسانی</button>
-        </div>
-        ${state.news.map(n => {
-          const dirCls = n.direction > 0 ? 'pos' : n.direction < 0 ? 'neg' : 'neu';
-          const dateStr = n.pubDate ? new Date(n.pubDate).toLocaleString('fa-IR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
-          return `
-            <div class="news-item">
-              <div class="news-dir ${dirCls}"></div>
-              <div class="news-body">
-                <a class="news-title" href="${n.link}" target="_blank" rel="noopener">${escapeHtml(n.title)}</a>
-                <div class="news-meta">
-                  <span>📰 ${n.source}</span>
-                  <span>🕒 ${dateStr}</span>
-                  <span>${n.direction > 0 ? '📈 مثبت' : n.direction < 0 ? '📉 منفی' : '⚪ خنثی'}</span>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      `;
-    }
-
-    function viewCalendar() {
-      if (!state.calendar.length) return emptyView('📅', 'تقویمی بارگذاری نشده', 'یک اسکن کامل انجام دهید.');
-      const now = Date.now();
-      const upcoming = state.calendar
-        .filter(e => new Date(e.date).getTime() >= now - 3600 * 1000)
-        .sort((a, b) => new Date(a.date) - new Date(b.date))
-        .slice(0, 60);
-      const fmtTehran = new Intl.DateTimeFormat('fa-IR', {
-        timeZone: 'Asia/Tehran', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-      });
-      return `
-        <div class="cal-wrap">
-          <table class="cal-table">
-            <thead>
-              <tr>
-                <th>زمان (تهران)</th><th>ارز</th><th>رویداد</th><th>اهمیت</th><th>قبلی</th><th>پیش‌بینی</th><th>واقعی</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${upcoming.map(e => {
-                const d = new Date(e.date);
-                const timeStr = isNaN(d) ? '—' : fmtTehran.format(d);
-                const impCls = e.impact === 'high' ? 'impact-high' : e.impact === 'medium' ? 'impact-medium' : 'impact-low';
-                const impLabel = e.impact === 'high' ? '🔴 بالا' : e.impact === 'medium' ? '🟡 متوسط' : '⚪ کم';
-                return `
-                  <tr>
-                    <td>${timeStr}</td>
-                    <td><strong>${e.country || '—'}</strong></td>
-                    <td>${escapeHtml(e.title)}</td>
-                    <td class="${impCls}">${impLabel}</td>
-                    <td>${e.previous || '—'}</td>
-                    <td>${e.forecast || '—'}</td>
-                    <td>${e.actual || '—'}</td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
-    }
-
-    function viewPerformance() {
-      const closed = state.orders.filter(o => o.status === 'CLOSED');
-      const total = closed.length;
-      const wins = closed.filter(o => o.result === 'win').length;
-      const losses = closed.filter(o => o.result === 'loss').length;
-      const be = closed.filter(o => o.result === 'breakeven').length;
-      const winRate = total ? wins / total * 100 : 0;
-      const totalPnl = closed.reduce((s, o) => s + (o.pnl || 0), 0);
-      const avgR = closed.length ? closed.reduce((s, o) => s + (o.realR || 0), 0) / closed.length : 0;
-      return `
-        <h2 class="section-title">آمار کلی</h2>
-        <div class="grid-stats">
-          <div class="stat-card" style="--accent: var(--blue);">
-            <div class="stat-icon blue">📊</div>
-            <div class="stat-info"><div class="stat-label">تعداد معاملات</div><div class="stat-value">${total}</div></div>
-          </div>
-          <div class="stat-card" style="--accent: var(--green);">
-            <div class="stat-icon green">🎯</div>
-            <div class="stat-info"><div class="stat-label">درصد برد</div><div class="stat-value">${fmt(winRate, 1)}%</div></div>
-          </div>
-          <div class="stat-card" style="--accent: ${totalPnl >= 0 ? 'var(--green)' : 'var(--red)'};">
-            <div class="stat-icon ${totalPnl >= 0 ? 'green' : 'red'}">💰</div>
-            <div class="stat-info"><div class="stat-label">سود / زیان</div><div class="stat-value">${totalPnl >= 0 ? '+' : ''}$${fmt(totalPnl, 2)}</div></div>
-          </div>
-          <div class="stat-card" style="--accent: var(--purple);">
-            <div class="stat-icon purple">📈</div>
-            <div class="stat-info"><div class="stat-label">میانگین R</div><div class="stat-value">${fmt(avgR, 2)}</div></div>
-          </div>
-        </div>
-        <h2 class="section-title">تفکیک نتایج</h2>
-        <div class="grid-stats three">
-          <div class="stat-card" style="--accent: var(--green);"><div class="stat-icon green">✅</div><div class="stat-info"><div class="stat-label">برد</div><div class="stat-value">${wins}</div></div></div>
-          <div class="stat-card" style="--accent: var(--red);"><div class="stat-icon red">❌</div><div class="stat-info"><div class="stat-label">باخت</div><div class="stat-value">${losses}</div></div></div>
-          <div class="stat-card" style="--accent: var(--orange);"><div class="stat-icon orange">➖</div><div class="stat-info"><div class="stat-label">سربه‌سر</div><div class="stat-value">${be}</div></div></div>
-        </div>
-        ${total === 0 ? '<div class="empty" style="margin-top:14px;"><div class="empty-ico">📊</div><div class="empty-title">هنوز معامله‌ای ندارید</div>معاملات بسته‌شده اینجا نمایش داده می‌شوند</div>' : ''}
-      `;
-    }
-
-    function viewSettings() {
-      const a = state.account;
-      const tests = state.lastTests || null;
-      return `
-        <div class="card">
-          <h2 class="section-title" style="margin-top:0;">تنظیمات حساب</h2>
-          <div class="form-grid">
-            <div class="form-group">
-              <label>موجودی (دلار)</label>
-              <input type="number" id="f_balance" value="${a.balance}" step="10" min="0">
-            </div>
-            <div class="form-group">
-              <label>ریسک هر معامله</label>
-              <input type="number" id="f_riskPerTrade" value="${(a.riskPerTrade * 100).toFixed(2)}" step="0.1" min="0.1" max="10">
-              <span class="form-help">درصد از موجودی (مثلاً 1 = ۱٪)</span>
-            </div>
-            <div class="form-group">
-              <label>حداکثر ریسک باز</label>
-              <input type="number" id="f_maxRisk" value="${(a.maxRisk * 100).toFixed(2)}" step="0.1" min="0.5" max="50">
-              <span class="form-help">درصد از موجودی</span>
-            </div>
-            <div class="form-group">
-              <label>اهرم</label>
-              <input type="number" id="f_leverage" value="${a.leverage}" step="1" min="1" max="100">
-            </div>
-            <div class="form-group">
-              <label>حداکثر معاملات باز</label>
-              <input type="number" id="f_maxOpenTrades" value="${a.maxOpenTrades}" step="1" min="1" max="20">
-            </div>
-            <div class="form-group">
-              <label>حداقل R:R</label>
-              <input type="number" id="f_minRR" value="${a.minRR}" step="0.1" min="1" max="5">
-            </div>
-          </div>
-          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-primary" id="saveSettingsBtn">💾 ذخیره</button>
-            <button class="btn btn-ghost" id="exportBtn">📤 پشتیبان‌گیری</button>
-            <button class="btn btn-ghost" id="importBtn">📥 بازیابی</button>
-            <button class="btn btn-ghost" id="selfTestBtn">🧪 تست‌های سلامت و بررسی زنده</button>
-            <input type="file" id="importFile" accept=".json" style="display:none;">
-          </div>
-          ${tests ? `
-            <div style="margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--card-2);font-size:12px;">
-              <div style="font-weight:700;margin-bottom:6px;">نتیجه تست‌ها: ${tests.filter(t => t.pass).length}/${tests.length} پاس</div>
-              ${tests.map(t => `<div style="color:${t.pass ? 'var(--green-2)' : 'var(--red-2)'};margin-bottom:2px;">${t.pass ? '✅' : '❌'} ${t.name} ${t.detail ? `(${t.detail})` : ''}</div>`).join('')}
-            </div>
-          ` : ''}
-        </div>
-        <div class="card">
-          <h2 class="section-title" style="margin-top:0;">قوانین برنامه</h2>
-          <ul style="list-style:none;font-size:13px;line-height:2.2;color:var(--text-2);">
-            <li>✅ هر معامله حداکثر ${fmtPct(a.riskPerTrade)} از موجودی ریسک دارد.</li>
-            <li>✅ مجموع ریسک باز نباید از ${fmtPct(a.maxRisk)} بیشتر شود.</li>
-            <li>✅ حداقل R:R برای ورود ${a.minRR} است.</li>
-            <li>✅ حداکثر ${a.maxOpenTrades} معامله باز همزمان.</li>
-            <li>⚠️ در ۲ ساعت پیش از رویدادهای اقتصادی مهم (High) سیگنال ورود صادر نمی‌شود.</li>
-            <li>⚠️ سفارش‌ها فقط پیشنهاد هستند و باید دستی در صرافی ثبت شوند.</li>
-            <li>⚠️ این برنامه مشاوره مالی نیست — مسئولیت با کاربر است.</li>
-          </ul>
-        </div>
-      `;
-    }
-
-    function emptyView(ico, title, sub) {
-      return `<div class="empty"><div class="empty-ico">${ico}</div><div class="empty-title">${title}</div><div>${sub}</div></div>`;
-    }
-
-    const VIEW_META = {
-      dashboard: { title: 'داشبورد', fn: viewDashboard },
-      signals: { title: 'سیگنال‌ها', fn: viewSignals },
-      orders: { title: 'سفارش‌ها', fn: viewOrders },
-      news: { title: 'اخبار', fn: viewNews },
-      calendar: { title: 'تقویم اقتصادی', fn: viewCalendar },
-      performance: { title: 'کارنامه', fn: viewPerformance },
-      settings: { title: 'تنظیمات', fn: viewSettings },
-    };
-
-    function render() {
-      const meta = VIEW_META[state.currentView] || VIEW_META.dashboard;
-      $('#pageTitle').textContent = meta.title;
-      $('#view').innerHTML = meta.fn();
-      $$('.nav-item').forEach(el => {
-        el.classList.toggle('active', el.dataset.view === state.currentView);
-      });
-      attachHandlers();
-    }
-
-    async function runCustomAnalyze() {
-      const sym = $('#customSymbol')?.value || 'BTCUSDT';
-      const strat = $('#customStrategy')?.value || 'pullback';
-      const forcedDir = $('#customDirection')?.value || 'auto';
-      const box = $('#customResult');
-      if (box) box.innerHTML = `<div class="empty" style="padding:24px;"><span class="spinner"></span> در حال تحلیل ${sym.replace('USDT','')}...</div>`;
-      try {
-        const { mtf, primary, results } = await fetchAndScoreSymbol(sym);
-        if (!primary) {
-          if (box) box.innerHTML = `<div class="empty">داده کافی برای ${sym} دریافت نشد</div>`;
-          return;
-        }
-        let direction = forcedDir;
-        if (direction === 'auto') {
-          direction = mtf.direction !== 'NEUTRAL' ? mtf.direction : (primary.bull >= primary.bear ? 'BUY' : 'SELL');
-        }
-        const plan = buildOrderPlan(primary, direction, strat);
-        const pos = plan ? calcPosition(plan.entry, plan.sl) : null;
-        const newsS = newsScoreForDirection(sym, direction);
-        const calS = calendarScore();
-        const dq = mtf.coverage * 100;
-        const techScore = mtf.direction === direction ? mtf.score : Math.min(primary.score, 100);
-        const finalScore = techScore * 0.50 + newsS.score * 0.25 + calS.score * 0.15 + dq * 0.10;
-        const custom = {
-          symbol: sym.replace('USDT', ''),
-          symbolFull: sym,
-          direction,
-          signalType: plan ? plan.orderType : 'WAIT',
-          reason: `تحلیل سفارشی (${strat}) — امتیاز تخمینی ${finalScore.toFixed(1)}`,
-          canAct: !!plan,
-          finalScore: +finalScore.toFixed(1),
-          techScore: +techScore.toFixed(1),
-          newsScore: newsS.score,
-          calendarScore: calS.score,
-          currentPrice: primary.price,
-          atr: primary.atr,
-          levels: plan,
-          position: pos,
-          scenario: plan?.scenario || '',
-          conditionText: plan?.conditionText || '',
-          timeframeUsed: results['4h'] ? '4h' : '1h',
-          timestamp: Date.now(),
-        };
-        state.customPlan = custom;
-        if (box) box.innerHTML = renderSignalCard(custom, true);
-        attachHandlers();
-      } catch (e) {
-        if (box) box.innerHTML = `<div class="empty">خطا در تحلیل سفارشی</div>`;
-      }
-    }
-
-    function attachHandlers() {
-      $$('#scanBtn, #scanBtn2, #fabScan').forEach(b => { if (b) b.onclick = runFullScan; });
-
-      const cab = $('#customAnalyzeBtn');
-      if (cab) cab.onclick = runCustomAnalyze;
-
-      const rib = $('#retryIranBtn');
-      if (rib) rib.onclick = refreshIranLive;
-
-      $$('[data-register]').forEach(b => {
-        b.onclick = () => {
-          const key = b.dataset.register;
-          const sig = key === 'custom' ? state.customPlan : state.signals.find(s => s.symbolFull === key);
-          if (sig) registerOrder(sig);
-        };
-      });
-
-      $$('[data-copy]').forEach(b => {
-        b.onclick = () => {
-          const key = b.dataset.copy;
-          const sig = key === 'custom' ? state.customPlan : state.signals.find(s => s.symbolFull === key);
-          if (!sig) return;
-          const live = sig.currentPrice ?? sig.levels?.entry;
-          const text = `📊 ${sig.symbol} — ${sig.signalType}
-قیمت لحظه‌ای: ${fmtPrice(live)}
-ورود: ${fmtPrice(sig.levels.entry)}
-حد ضرر: ${fmtPrice(sig.levels.sl)}
-هدف ۱: ${fmtPrice(sig.levels.tp1)}
-هدف ۲: ${fmtPrice(sig.levels.tp2)}
-هدف ۳: ${fmtPrice(sig.levels.tp3)}
-R:R: ${fmt(sig.levels.rr, 2)}
-سناریو: ${sig.scenario || ''}
-شرط: ${sig.conditionText || ''}`;
-          if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('کپی شد', 'ok'));
-        };
-      });
-
-      $$('[data-order-open]').forEach(b => b.onclick = () => markOrderStatus(b.dataset.orderOpen, 'OPEN'));
-      $$('[data-order-cancel]').forEach(b => b.onclick = () => markOrderStatus(b.dataset.orderCancel, 'CANCELLED'));
-      $$('[data-order-win]').forEach(b => b.onclick = () => closeOrderWithResult(b.dataset.orderWin, 'win'));
-      $$('[data-order-loss]').forEach(b => b.onclick = () => closeOrderWithResult(b.dataset.orderLoss, 'loss'));
-      $$('[data-order-be]').forEach(b => b.onclick = () => closeOrderWithResult(b.dataset.orderBe, 'breakeven'));
-      $$('[data-order-del]').forEach(b => b.onclick = () => { if (confirm('حذف شود؟')) deleteOrder(b.dataset.orderDel); });
-
-      const rnb = $('#refreshNewsBtn');
-      if (rnb) rnb.onclick = async () => {
-        rnb.disabled = true; rnb.textContent = 'در حال بروزرسانی...';
-        await fetchNews();
-        toast('اخبار بروزرسانی شد', 'ok');
-        render();
-      };
-
-      const sv = $('#saveSettingsBtn');
-      if (sv) sv.onclick = () => {
-        const g = id => $('#f_' + id).value;
-        state.account = {
-          balance: +g('balance') || 1000,
-          riskPerTrade: (+g('riskPerTrade') || 1) / 100,
-          maxRisk: (+g('maxRisk') || 3) / 100,
-          leverage: +g('leverage') || 10,
-          maxOpenTrades: +g('maxOpenTrades') || 3,
-          minRR: +g('minRR') || 2,
-        };
-        saveLS(LS.account, state.account);
-        toast('تنظیمات ذخیره شد', 'ok');
-        render();
-      };
-
-      const stb = $('#selfTestBtn');
-      if (stb) stb.onclick = () => {
-        state.lastTests = runSelfTests();
-        render();
-      };
-
-      const exp = $('#exportBtn');
-      if (exp) exp.onclick = () => {
-        const data = {
-          account: state.account, orders: state.orders, signals: state.signals,
-          news: state.news, calendar: state.calendar, metalsData: state.metals,
-          oilData: state.oil, iranData: state.iran, exportedAt: new Date().toISOString(),
-        };
-        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `trading-v5-backup-${Date.now()}.json`;
-        a.click();
-        toast('پشتیبان دانلود شد', 'ok');
-      };
-
-      const imp = $('#importBtn');
-      if (imp) imp.onclick = () => $('#importFile').click();
-      const impFile = $('#importFile');
-      if (impFile) impFile.onchange = (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const data = JSON.parse(reader.result);
-            if (data.account) state.account = data.account;
-            if (data.orders) state.orders = data.orders;
-            if (data.signals) state.signals = data.signals;
-            if (data.news) state.news = data.news;
-            if (data.calendar) state.calendar = data.calendar;
-            if (data.metalsData) state.metals = data.metalsData;
-            if (data.oilData) state.oil = data.oilData;
-            if (data.iranData) state.iran = data.iranData;
-            saveLS(LS.account, state.account);
-            saveLS(LS.orders, state.orders);
-            saveLS(LS.signals, state.signals);
-            saveLS(LS.news, state.news);
-            saveLS(LS.calendar, state.calendar);
-            saveLS(LS.metals, state.metals);
-            saveLS(LS.oil, state.oil);
-            saveLS(LS.iran, state.iran);
-            toast('بازیابی موفق', 'ok');
-            render();
-          } catch { toast('فایل نامعتبر', 'err'); }
-        };
-        reader.readAsText(file);
-      };
-    }
-
-    function setView(view, updateHash = true) {
-      if (!VIEW_META[view]) view = 'dashboard';
-      state.currentView = view;
-      if (updateHash && location.hash !== '#' + view) {
-        history.replaceState(null, '', '#' + view);
-      }
-      render();
-    }
-
-    function setupNav() {
-      $$('.nav-item').forEach(el => {
-        el.onclick = (e) => {
-          e.preventDefault();
-          setView(el.dataset.view);
-          if (window.innerWidth <= 900) {
-            $('#sidebar').classList.remove('open');
-            $('#sidebarBackdrop').classList.remove('show');
-          }
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        };
-      });
-      $('#menuBtn').onclick = () => {
-        $('#sidebar').classList.toggle('open');
-        $('#sidebarBackdrop').classList.toggle('show');
-      };
-      $('#sidebarBackdrop').onclick = () => {
-        $('#sidebar').classList.remove('open');
-        $('#sidebarBackdrop').classList.remove('show');
-      };
-      window.addEventListener('hashchange', () => {
-        const v = location.hash.replace('#', '') || 'dashboard';
-        if (VIEW_META[v] && v !== state.currentView) {
-          state.currentView = v;
-          render();
-        }
-      });
-    }
-
-    function applyTheme(t) {
-      document.documentElement.setAttribute('data-theme', t);
-      const btn = $('#themeToggle');
-      if (btn) {
-        btn.innerHTML = t === 'dark'
-          ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg><span>حالت روشن</span>`
-          : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><span>حالت تاریک</span>`;
-      }
-      saveLS(LS.theme, t);
-    }
-
-    function setupTheme() {
-      applyTheme(state.theme || 'light');
-      $('#themeToggle').onclick = () => {
-        state.theme = state.theme === 'dark' ? 'light' : 'dark';
-        applyTheme(state.theme);
-      };
-    }
-
-    function setupClock() {
-      const tick = () => {
-        const t = new Intl.DateTimeFormat('fa-IR', {
-          timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
-        }).format(new Date());
-        const el = $('#clock');
-        if (el) el.textContent = t;
-      };
-      tick();
-      setInterval(tick, 1000);
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      const initial = location.hash.replace('#', '');
-      state.currentView = VIEW_META[initial] ? initial : 'dashboard';
-      setupNav();
-      setupTheme();
-      setupClock();
-      render();
-    });
-  </script>
+  <h2>تیترها</h2><div class="card" id="news"></div>
+</section>
+
+<section class="page" id="p-perf">
+  <h2>عملکرد معاملات شما</h2><div class="grid" id="perfk"></div>
+  <h2>دفتر معاملات</h2><div class="card scroll"><table id="journal"></table></div>
+  <p style="margin-top:8px"><button id="exp">پشتیبان‌گیری</button> <button id="imp">بازیابی</button> <button id="csv">خروجی CSV</button><input type="file" id="file" accept=".json" hidden></p>
+  <h2>آزمون روی گذشته (بک‌تست)</h2>
+  <div class="card"><p class="mu">فقط بخش تکنیکال روی کندل‌های ۴ ساعته گذشته، با ورود بازار و کارمزد. خبر، فیلتر روزانه و سفارش معلق در آن نیست.</p>
+  <button id="bt" class="pri">اجرای بک‌تست</button><div class="scroll"><table id="btt"></table></div></div>
+</section>
+
+<section class="page" id="p-set">
+  <h2>تنظیمات</h2>
+  <div class="card">
+    <label>سرمایه (تتر)<input type="number" id="s-capital" min="10"></label>
+    <label>ریسک هر معامله (درصد)<input type="number" id="s-risk" min="0.1" max="5" step="0.1"></label>
+    <label>حد ضرر روزانه (درصد)<input type="number" id="s-daily" min="0.5" max="20" step="0.5"></label>
+    <label>حداکثر معامله هم‌زمان<input type="number" id="s-maxopen" min="1" max="10"></label>
+    <label>کارمزد هر طرف (درصد)<input type="number" id="s-fee" min="0" max="1" step="0.01"></label>
+    <label>حداقل امتیاز برای سیگنال (۲۵ تا ۷۰)<input type="number" id="s-th" min="25" max="70"></label>
+    <label>ارزها (با کاما)<input id="s-coins" dir="ltr"></label>
+    <label class="ck"><input type="checkbox" id="s-spot">فقط خرید (بازار اسپات)</label>
+    <label class="ck"><input type="checkbox" id="s-event">امروز خبر اقتصادی مهم داریم (سخت‌گیرتر، حجم نصف)</label>
+    <label class="ck"><input type="checkbox" id="s-notif">اعلان مرورگر</label>
+    <button class="pri" id="save">ذخیره</button>
+  </div>
+</section>
+</div>
+<nav>
+  <button class="on" data-p="signals">📡<br>سیگنال</button>
+  <button data-p="trades">⏱<br>پوزیشن</button>
+  <button data-p="news">🌍<br>خبر و کلان</button>
+  <button data-p="perf">📈<br>عملکرد</button>
+  <button data-p="set">⚙️<br>تنظیمات</button>
+</nav>
+<dialog id="dlg"><div class="row"><b id="dt"></b><button onclick="document.getElementById('dlg').close()">بستن</button></div><canvas id="cv"></canvas><div id="dinfo"></div></dialog>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('nb_'+k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem('nb_'+k,JSON.stringify(v))}catch(e){}}};
+const DEF={capital:1000,risk:1,daily:3,maxopen:3,fee:0.1,th:35,coins:'BTC,ETH,SOL,BNB,XRP,ADA,DOGE,AVAX,LINK,LTC,TRX,DOT',spot:false,event:false,notif:false};
+let S={...DEF,...store.get('settings',{})};
+if(S.eventDay!==new Date().toDateString())S.event=false;
+let trades=store.get('trades',[]);
+let M={coins:{},news:[],macro:{},newsOk:false,time:0};
+let busy=false;
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const fmt=p=>p==null||!isFinite(p)?'—':Number(p).toLocaleString('en-US',{maximumFractionDigits:p>=1000?1:p>=10?3:p>=1?4:6});
+const n=s=>`<span class="num">${s}</span>`;
+const pct=x=>n((x>0?'+':'')+x.toFixed(2)+'%');
+const usd=x=>n((x>0?'+':'')+x.toFixed(2)+' $');
+const cls=x=>x>0?'up':x<0?'dn':'mu';
+const faTime=t=>new Date(t).toLocaleString('fa-IR',{timeZone:'Asia/Tehran',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+function endOfDay(now=Date.now()){const off=3.5*3600e3,d=new Date(now+off);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),23,59)-off}
+const dayKey=t=>new Date(t+3.5*3600e3).toISOString().slice(0,10);
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',5000);
+  if(S.notif&&window.Notification&&Notification.permission==='granted'){try{new Notification('نبض بازار',{body:msg})}catch(e){}}}
+async function getJSON(url,ms=9000){const c=new AbortController(),h=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(h)}}
+
+/* ---------- داده قیمت: چند منبع پشتیبان ---------- */
+const bin=base=>async(s,iv,lim)=>(await getJSON(`${base}/api/v3/klines?symbol=${s}USDT&interval=${iv}&limit=${lim}`)).map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));
+const PROVIDERS=[
+ ['Binance Data',bin('https://data-api.binance.vision')],
+ ['Binance',bin('https://api.binance.com')],
+ ['OKX',async(s,iv,lim)=>{const bar={'5m':'5m','15m':'15m','1h':'1H','4h':'4H','1d':'1Dutc'}[iv];
+   const j=await getJSON(`https://www.okx.com/api/v5/market/candles?instId=${s}-USDT&bar=${bar}&limit=${Math.min(lim,300)}`);
+   if(!j.data?.length)throw new Error('empty');return j.data.map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]})).reverse()}],
+ ['Bybit',async(s,iv,lim)=>{const bar={'5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'}[iv];
+   const j=await getJSON(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${s}USDT&interval=${bar}&limit=${Math.min(lim,1000)}`);
+   if(!j.result?.list?.length)throw new Error('empty');return j.result.list.map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]})).reverse()}]
+];
+let prov=store.get('prov',0);
+async function klines(s,iv,lim){let err;
+  for(let i=0;i<PROVIDERS.length;i++){const j=(prov+i)%PROVIDERS.length;
+    try{const d=await PROVIDERS[j][1](s,iv,lim);if(!d.length)throw new Error('empty');if(j!==prov){prov=j;store.set('prov',j)}return d}catch(e){err=e}}
+  throw err}
+
+/* ---------- اندیکاتورها ---------- */
+function ema(a,p){const k=2/(p+1),out=[];let e=a[0];for(let i=0;i<a.length;i++){e=i?a[i]*k+e*(1-k):a[0];out.push(e)}return out}
+function rsi(c,p=14){const out=Array(c.length).fill(50);let g=0,l=0;
+  for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],u=Math.max(d,0),w=Math.max(-d,0);
+    if(i<=p){g+=u/p;l+=w/p}else{g=(g*(p-1)+u)/p;l=(l*(p-1)+w)/p}
+    if(i>=p)out[i]=l===0?100:100-100/(1+g/l)}return out}
+function atr(k,p=14){const out=[];let a=k[0].h-k[0].l;
+  for(let i=0;i<k.length;i++){const pc=i?k[i-1].c:k[i].o,tr=Math.max(k[i].h-k[i].l,Math.abs(k[i].h-pc),Math.abs(k[i].l-pc));a=i<p?(a*i+tr)/(i+1):(a*(p-1)+tr)/p;out.push(a)}return out}
+function indicators(k){const c=k.map(x=>x.c),e12=ema(c,12),e26=ema(c,26),macd=e12.map((v,i)=>v-e26[i]),sig=ema(macd,9);
+  return{k,c,e20:ema(c,20),e50:ema(c,50),e200:ema(c,200),rsi:rsi(c),hist:macd.map((v,i)=>v-sig[i]),atr:atr(k)}}
+
+/* امتیاز تکنیکال کندل i: از -100 تا +100 */
+function techScore(d,i){
+  const k=d.k,x=k[i],p=k[i-1],price=x.c,a=d.atr[i],why=[];let s=0;
+  const add=(v,t)=>{s+=v;why.push([v,t])};
+  if(d.e20[i]>d.e50[i])add(18,'EMA20 بالای EMA50 (روند صعودی)');else add(-18,'EMA20 زیر EMA50 (روند نزولی)');
+  if(price>d.e200[i])add(10,'قیمت بالای EMA200');else add(-10,'قیمت زیر EMA200');
+  if(price>d.e20[i])add(8,'قیمت بالای EMA20');else add(-8,'قیمت زیر EMA20');
+  const h=d.hist[i],h0=d.hist[i-1];
+  if(h>0&&h>h0)add(14,'مومنتوم MACD رو به افزایش');else if(h<0&&h<h0)add(-14,'مومنتوم MACD رو به کاهش');else add(h>h0?5:-5,h>h0?'MACD در حال بهبود':'MACD در حال ضعیف شدن');
+  const r=d.rsi[i];
+  if(r>75)add(-14,`RSI اشباع خرید (${r.toFixed(0)})`);else if(r<25)add(14,`RSI اشباع فروش (${r.toFixed(0)})`);else if(r>55)add(10,`RSI قوی (${r.toFixed(0)})`);else if(r<45)add(-10,`RSI ضعیف (${r.toFixed(0)})`);
+  const body=x.c-x.o,range=x.h-x.l||1e-12;
+  if(body>0&&p.c<p.o&&x.c>p.o&&x.o<=p.c)add(12,'کندل پوشای صعودی');
+  else if(body<0&&p.c>p.o&&x.c<p.o&&x.o>=p.c)add(-12,'کندل پوشای نزولی');
+  else if((Math.min(x.o,x.c)-x.l)/range>.6)add(8,'سایه بلند پایینی (فشار خرید)');
+  else if((x.h-Math.max(x.o,x.c))/range>.6)add(-8,'سایه بلند بالایی (فشار فروش)');
+  const vol=k.slice(i-20,i).reduce((q,z)=>q+z.v,0)/20,vr=vol?x.v/vol:1;
+  if(vr>1.4)add(body>0?10:-10,`حجم ${vr.toFixed(1)} برابر میانگین`);
+  let res=-Infinity,sup=Infinity;for(let j=i-30;j<i;j++){res=Math.max(res,k[j].h);sup=Math.min(sup,k[j].l)}
+  if(price>res)add(12,'شکست مقاومت ۳۰ کندل اخیر');else if(price<sup)add(-12,'شکست حمایت ۳۰ کندل اخیر');
+  else if(res-price<.5*a)add(-7,'نزدیک مقاومت');else if(price-sup<.5*a)add(7,'نزدیک حمایت');
+  return{score:clamp(s,-100,100),why,price,atr:a,rsi:r,res,sup,e20:d.e20[i],vr}
+}
+
+/* ---------- خبر ---------- */
+const POS=[[/etf (approv|inflow)|approves?\b.*etf/i,3],[/rate cuts?|cuts? (interest )?rates|dovish|stimulus|easing/i,2],[/ceasefire|peace (deal|talks)|truce/i,2],[/surge|soar|rall(y|ies)|record high|all.time high|jumps?|gains?|bullish|breakout/i,1],[/adoption|partnership|upgrade|inflows|buys? (more )?bitcoin|accumulat/i,1],[/inflation (cools|eases|slows)/i,2]];
+const NEG=[[/hack|exploit|stolen|breach|drain/i,3],[/rate hikes?|raises? (interest )?rates|hawkish|hot inflation|inflation (rises|accelerat)/i,2],[/war\b|missile|air ?strikes?|invasion|attack|escalat|nuclear/i,2],[/sanctions?|tariffs?|ban(s|ned)?\b|crackdown|lawsuit|sues?\b|charges\b|fraud/i,2],[/plunge|crash|slump|tumble|sell.?off|bearish|falls?\b|drops?\b|liquidat|outflows?/i,1],[/bankrupt|insolven|delist|depeg|halts? withdraw/i,3],[/recession|shutdown|default/i,2]];
+const NAMES={BTC:/bitcoin|\bbtc\b/i,ETH:/ethereum|\beth\b|\bether\b/i,SOL:/solana/i,BNB:/\bbnb\b|binance coin/i,XRP:/\bxrp\b|ripple/i,ADA:/cardano/i,DOGE:/dogecoin|\bdoge\b/i,AVAX:/avalanche \(avax\)|\bavax\b/i,LINK:/chainlink/i,LTC:/litecoin/i,TRX:/\btron\b|\btrx\b/i,DOT:/polkadot/i,TON:/toncoin/i,SUI:/\bSUI\b/};
+function sentiment(t){let s=0;for(const[r,w]of POS)if(r.test(t))s+=w;for(const[r,w]of NEG)if(r.test(t))s-=w;return clamp(s,-3,3)}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const gdTime=s=>{const m=/(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)/.exec(s||'');return m?Date.UTC(m[1],m[2]-1,m[3],m[4],m[5],m[6]):Date.now()};
+async function loadNews(){
+  const cached=store.get('news',null);
+  if(cached&&Date.now()-cached.time<15*60e3){M.news=cached.items;M.newsOk=cached.items.length>0;return}
+  const items=[];
+  const gd=async(q,cat)=>{const j=await getJSON(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q+' sourcelang:english')}&mode=ArtList&maxrecords=60&timespan=1d&sort=datedesc&format=json`,15000);
+    for(const a of j.articles||[])items.push({title:a.title,url:a.url,src:a.domain,t:gdTime(a.seendate),cat})};
+  const cv=getJSON('https://cryptocurrency.cv/api/news?limit=50').then(j=>{for(const a of j.articles||[])items.push({title:a.title,url:a.link,src:a.source,t:Date.parse(a.pubDate)||Date.now(),cat:'crypto'})}).catch(()=>{});
+  try{await gd('(bitcoin OR ethereum OR cryptocurrency)','crypto')}catch(e){}
+  await sleep(5600);
+  try{await gd('("federal reserve" OR inflation OR "interest rates" OR sanctions OR missile OR ceasefire OR tariffs OR "oil prices" OR "dollar index" OR Iran)','macro')}catch(e){}
+  await cv;
+  const seen=new Set();
+  M.news=items.filter(a=>{if(!a.title||!/^https?:\/\//i.test(a.url||''))return false;const key=a.title.toLowerCase().replace(/\W/g,'').slice(0,60);if(seen.has(key))return false;seen.add(key);return true})
+    .map(a=>({...a,s:sentiment(a.title)})).sort((a,b)=>b.t-a.t).slice(0,120);
+  M.newsOk=M.news.length>0;
+  if(M.newsOk)store.set('news',{time:Date.now(),items:M.news});else if(cached){M.news=cached.items;M.newsOk=true}
+}
+function newsAvg(list){let s=0,w=0;for(const a of list){if(!a.s)continue;const wt=Math.exp(-(Date.now()-a.t)/(8*3600e3));s+=a.s*wt;w+=wt}return w?s/Math.max(w,3):0}
+
+/* ---------- کلان ---------- */
+async function loadMacro(){
+  const m={};
+  await Promise.allSettled([
+    getJSON('https://api.alternative.me/fng/?limit=1').then(j=>m.fng=+j.data[0].value),
+    getJSON('https://api.coingecko.com/api/v3/global').then(j=>{m.dom=j.data.market_cap_percentage.btc;m.mcap=j.data.market_cap_change_percentage_24h_usd}),
+    (async()=>{const from=new Date(Date.now()-10*864e5).toISOString().slice(0,10);
+      const j=await getJSON(`https://api.frankfurter.app/${from}..?from=USD&to=EUR,JPY,GBP,CAD,SEK,CHF`);
+      const w={EUR:.576,JPY:.136,GBP:.119,CAD:.091,SEK:.042,CHF:.036},d=Object.keys(j.rates).sort(),a=j.rates[d[d.length-4]||d[0]],b=j.rates[d[d.length-1]];
+      let x=1;for(const c in w)x*=Math.pow(b[c]/a[c],w[c]);m.dxy=(x-1)*100})(),
+    klines('PAXG','1d',3).then(k=>m.gold=(k.at(-1).c/k.at(-2).c-1)*100),
+    getJSON('https://fapi.binance.com/fapi/v1/premiumIndex').then(j=>{m.funding={};for(const x of j)if(x.symbol.endsWith('USDT'))m.funding[x.symbol.slice(0,-4)]=+x.lastFundingRate*100})
+      .catch(async()=>{const j=await getJSON('https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP');m.funding={BTC:+j.data[0].fundingRate*100}})
+  ]);
+  M.macro=m;
+}
+function macroScore(){const m=M.macro,why=[];let s=0;const add=(v,t)=>{s+=v;why.push([v,t])};
+  if(m.fng!=null){if(m.fng<=20)add(3,'ترس شدید در بازار (احتمال برگشت)');else if(m.fng>=80)add(-5,'طمع شدید (خطر اصلاح)');else if(m.fng>=55)add(3,'احساسات بازار مثبت');else if(m.fng<=40)add(-3,'احساسات بازار منفی')}
+  if(m.mcap!=null&&Math.abs(m.mcap)>1.5)add(clamp(m.mcap*2,-7,7),'تغییر ارزش کل بازار در ۲۴ ساعت');
+  if(m.dxy!=null&&Math.abs(m.dxy)>.3)add(m.dxy>0?-5:5,m.dxy>0?'تقویت دلار در فارکس':'تضعیف دلار در فارکس');
+  if(m.gold!=null&&m.gold>1.5)add(-3,'جهش طلا (ریسک‌گریزی)');
+  return{score:s,why}}
+
+/* ---------- ساخت سیگنال ---------- */
+function levels(dir,type,t){
+  const a=t.atr;let entry=t.price;
+  if(type==='limit')entry=dir>0?Math.max(t.e20,t.price-.45*a):Math.min(t.e20,t.price+.45*a);
+  if(type==='stop')entry=dir>0?t.res+.08*a:t.sup-.08*a;
+  const R=.9*a;return{entry,sl:entry-dir*R,tp1:entry+dir*R,tp2:entry+dir*1.8*R}}
+function orderType(dir,t){
+  const toBreak=dir>0?t.res-t.price:t.price-t.sup;
+  if(toBreak>0&&toBreak<.35*t.atr)return'stop';
+  return dir*(t.price-t.e20)>.6*t.atr?'limit':'market'}
+async function analyzeCoin(sym){
+  const[k4,k1,kd]=await Promise.all([klines(sym,'4h',300),klines(sym,'1h',150),klines(sym,'1d',120)]);
+  const closed=(k,ms)=>k.filter(x=>x.t+ms<=Date.now());
+  const c4=closed(k4,4*3600e3),c1=closed(k1,3600e3),cd=closed(kd,864e5);
+  if(c4.length<60||c1.length<60||cd.length<50)throw new Error('short');
+  const d4=indicators(c4),d1=indicators(c1),dd=indicators(cd),t=techScore(d4,c4.length-1);
+  const live=k1.at(-1).c,i1=c1.length-1,j=cd.length-1;
+  return{sym,k4,t:{...t,price:live},live,chg:(live/k1[Math.max(0,k1.length-25)].c-1)*100,
+    h1:(d1.e20[i1]>d1.e50[i1]?1:-1)*10+(d1.rsi[i1]>52?5:d1.rsi[i1]<48?-5:0),
+    day:dd.e20[j]>dd.e50[j]?1:-1}}
+function decide(){
+  const mac=macroScore(),globalNews=clamp(newsAvg(M.news)*10,-12,12),btc=M.coins.BTC;
+  for(const c of Object.values(M.coins)){
+    const why=[...c.t.why];let s=c.t.score*.7;
+    why.forEach((w,i)=>why[i]=[w[0]*.7,w[1]]);
+    const add=(v,t)=>{if(v){s+=v;why.push([v,t])}};
+    add(c.h1,c.h1>0?'تأیید صعودی ۱ ساعته':'تأیید نزولی ۱ ساعته');
+    add(c.day*8,c.day>0?'روند روزانه صعودی':'روند روزانه نزولی');
+    if(btc&&c.sym!=='BTC')add(clamp(btc.t.score*.15,-12,12),'اثر جهت بیت‌کوین');
+    add(globalNews,'حال‌وهوای کلی خبرها');
+    const own=M.news.filter(a=>NAMES[c.sym]?.test(a.title));
+    add(clamp(newsAvg(own)*8,-10,10),'خبرهای اختصاصی این ارز');
+    s+=mac.score;why.push(...mac.why);
+    const f=M.macro.funding?.[c.sym];
+    if(f!=null){if(f>.04)add(-7,'فاندینگ بالا (خریدارها شلوغ‌اند)');else if(f<-.02)add(5,'فاندینگ منفی (احتمال فشار صعودی)')}
+    c.score=Math.round(clamp(s,-100,100));c.why=why.filter(w=>Math.abs(w[0])>=1).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]));
+    const dir=c.score>0?1:-1,th=S.th+(S.event?10:0),hoursLeft=(endOfDay()-Date.now())/3600e3;
+    c.signal=null;c.no='';
+    if(Math.abs(c.score)<th)c.no='جهت روشن نیست';
+    else if(S.spot&&dir<0)c.no='نزولی؛ در اسپات خرید نکنید';
+    else if(dir*c.t.score<10)c.no='کندل ۴ ساعته تأیید نمی‌کند';
+    else if((dir>0&&c.t.rsi>74)||(dir<0&&c.t.rsi<26))c.no='حرکت بیش از حد کشیده شده';
+    else if(hoursLeft<3)c.no='کمتر از ۳ ساعت تا پایان روز';
+    else{const type=orderType(dir,c.t),L=levels(dir,type,c.t);c.signal={sym:c.sym,dir,type,...L,score:c.score}}
+  }
+}
+function sizing(sig){
+  const risk=S.capital*S.risk/100*(S.event?.5:1),dist=Math.abs(sig.entry-sig.sl);
+  const used=trades.filter(t=>t.status!=='closed'&&t.status!=='cancel').reduce((q,t)=>q+t.qty*t.entry,0);
+  const qty=Math.max(0,Math.min(risk/dist,(S.capital-used)/sig.entry));
+  return{qty,value:qty*sig.entry,loss:qty*dist}}
+const todayPnl=()=>trades.filter(t=>t.status==='closed'&&dayKey(t.closedAt)===dayKey(Date.now())).reduce((q,t)=>q+t.pnl,0);
+const active=()=>trades.filter(t=>t.status==='pending'||t.status==='open');
+const locked=()=>todayPnl()<=-S.capital*S.daily/100;
+
+/* ---------- ردیابی ---------- */
+const netPnl=(t,qty,exit)=>t.dir*(exit-t.entry)*qty-(t.entry+exit)*qty*(t.fee/100);
+function replay(t,candles){
+  /* از ابتدا حساب می‌شود؛ اگر SL و TP در یک کندل باشند، بدترین حالت (SL) فرض می‌شود */
+  let status=t.type==='market'?'open':'pending',sl=t.sl,half=false,booked=0,filledAt=t.type==='market'?t.created:null;
+  const done=(exit,why,at)=>({status:'closed',pnl:booked+netPnl(t,half?t.qty/2:t.qty,exit),exit,reason:why,closedAt:at,half,sl,filledAt});
+  for(const c of candles){
+    if(c.t<t.created||c.t>=t.expiry)continue;
+    let fillBar=false;
+    if(status==='pending'){
+      const long=t.dir>0,hit=t.type==='limit'?(long?c.l<=t.entry:c.h>=t.entry):(long?c.h>=t.entry:c.l<=t.entry);
+      if(!hit)continue;status='open';filledAt=c.t;fillBar=true}
+    if(t.dir>0?c.l<=sl:c.h>=sl)return done(sl,half?'سربه‌سر پس از هدف اول':'حد ضرر',c.t);
+    if(fillBar)continue;
+    if(!half&&(t.dir>0?c.h>=t.tp1:c.l<=t.tp1)){half=true;booked=netPnl(t,t.qty/2,t.tp1);sl=t.entry}
+    if(t.dir>0?c.h>=t.tp2:c.l<=t.tp2)return done(t.tp2,'هدف دوم',c.t);
+  }
+  return{status,half,sl,booked,filledAt}
+}
+let tracking=false;
+async function track(){
+  if(tracking)return;tracking=true;
+  try{for(const t of active()){
+    let k;const age=Date.now()-t.created,iv=age<23*3600e3?'5m':age<70*3600e3?'15m':'1h';
+    try{k=await klines(t.sym,iv,300)}catch(e){continue}
+    if(t.status!=='pending'&&t.status!=='open')continue; /* شاید در این فاصله دستی بسته شده */
+    if(k[0].t>t.created+3600e3&&Date.now()>t.expiry){Object.assign(t,{status:'cancel',reason:'داده کافی برای بررسی نبود؛ در صرافی کنترل کنید',closedAt:t.expiry,pnl:0});continue}
+    const before=t.status,wasHalf=t.half,r=replay(t,k),price=k.at(-1).c;t.last=price;
+    Object.assign(t,{status:r.status,half:r.half,curSl:r.sl,filledAt:r.filledAt});
+    if(r.status==='closed'){Object.assign(t,{pnl:r.pnl,exit:r.exit,reason:r.reason,closedAt:r.closedAt});toast(`${t.sym}: ${r.reason} (${r.pnl.toFixed(2)} $)`);continue}
+    t.booked=r.booked;
+    if(before==='pending'&&r.status==='open')toast(`${t.sym}: سفارش فعال شد`);
+    if(r.half&&!wasHalf)toast(`${t.sym}: هدف اول خورد؛ نصف را ببندید و حد ضرر را روی ورود بگذارید`);
+    if(Date.now()>=t.expiry){
+      if(r.status==='pending'){Object.assign(t,{status:'cancel',reason:'سفارش تا پایان روز فعال نشد',pnl:0,closedAt:t.expiry});toast(`${t.sym}: سفارش منقضی شد؛ در صرافی لغوش کنید`)}
+      else{const at=k.filter(c=>c.t<t.expiry).at(-1),px=at?at.c:price;
+        Object.assign(t,{status:'closed',exit:px,pnl:r.booked+netPnl(t,r.half?t.qty/2:t.qty,px),reason:'پایان روز',closedAt:t.expiry});toast(`${t.sym}: پایان روز؛ در صرافی ببندید`)}}
+  }}finally{tracking=false;store.set('trades',trades);renderTrades();renderPerf()}
+}
+function accept(sym){
+  const sig=M.coins[sym]?.signal;if(!sig)return;
+  if(locked())return toast('به حد ضرر روزانه رسیده‌اید. امروز معامله جدید ثبت نمی‌شود.');
+  if(active().length>=S.maxopen)return toast('به حداکثر معامله هم‌زمان رسیده‌اید.');
+  if(active().some(t=>t.sym===sym))return toast('برای این ارز معامله فعال دارید.');
+  if(Date.now()-M.time>10*60e3)return toast('تحلیل قدیمی است؛ اول «تحلیل دوباره» را بزنید.');
+  if((endOfDay()-Date.now())<3*3600e3)return toast('برای امروز دیر است.');
+  const z=sizing(sig);if(z.value<1)return toast('سرمایه آزاد کافی نیست.');
+  const price=M.coins[sym].live,t={...sig,id:Date.now(),created:Date.now(),expiry:endOfDay(),qty:z.qty,fee:S.fee,status:sig.type==='market'?'open':'pending',last:price,curSl:sig.sl,half:false,booked:0};
+  if(sig.type==='market'){const shift=price-t.entry;for(const key of['entry','sl','tp1','tp2'])t[key]+=shift;t.curSl=t.sl}
+  trades.push(t);store.set('trades',trades);render();toast('ثبت شد و دنبال می‌شود. حد ضرر را در صرافی هم بگذارید.')
+}
+async function closeTrade(id){
+  let t=trades.find(x=>x.id===id);if(!t)return;
+  await track();if(t.status!=='open'&&t.status!=='pending')return;
+  if(!confirm(t.status==='pending'?'سفارش لغو شود؟':'با قیمت فعلی بسته شود؟'))return;
+  if(t.status!=='open'&&t.status!=='pending')return;
+  if(t.status==='pending')Object.assign(t,{status:'cancel',reason:'لغو دستی',pnl:0,closedAt:Date.now()});
+  else{let px=t.last;try{px=(await klines(t.sym,'5m',2)).at(-1).c}catch(e){toast('قیمت تازه دریافت نشد؛ با آخرین قیمت ثبت شد')}
+    Object.assign(t,{status:'closed',exit:px,pnl:(t.booked||0)+netPnl(t,t.half?t.qty/2:t.qty,px),reason:'بستن دستی',closedAt:Date.now()})}
+  store.set('trades',trades);render()
+}
+
+/* ---------- نمایش ---------- */
+const TYPE={market:'بازار (همین حالا)',limit:'سفارش لیمیت',stop:'سفارش استاپ (شکست)'};
+const side=d=>d>0?'<span class="tag up">خرید / لانگ</span>':'<span class="tag dn">فروش / شورت</span>';
+const lvls=s=>`<div class="lv"><div><span>ورود</span><b>${n(fmt(s.entry))}</b></div><div><span>حد ضرر</span><b class="dn">${n(fmt(s.curSl??s.sl))}</b></div><div><span>هدف ۱ (نصف)</span><b class="up">${n(fmt(s.tp1))}</b></div><div><span>هدف ۲</span><b class="up">${n(fmt(s.tp2))}</b></div></div>`;
+const kpi=(l,v,c='')=>`<div class="card kpi"><span class="mu">${l}</span><b class="${c}">${v}</b></div>`;
+function render(){renderBanners();renderSignals();renderTrades();renderNews();renderPerf()}
+function renderBanners(){
+  const b=[],h=(endOfDay()-Date.now())/3600e3,dow=new Date().getUTCDay(),md=new Date().toISOString().slice(5,10);
+  if(M.time&&!Object.keys(M.coins).length)b.push('داده قیمت دریافت نشد. اینترنت یا فیلترشکن را بررسی کنید و دوباره تحلیل بزنید.');
+  if(dow===0||dow===6)b.push('آخر هفته است: حجم کم و حرکت‌های کاذب بیشتر است. فارکس هم تعطیل است.');
+  if(md>='12-23'||md<='01-02')b.push('تعطیلات پایان سال میلادی: نقدشوندگی پایین است، با حجم کمتر وارد شوید.');
+  if(h<3)b.push('کمتر از ۳ ساعت تا پایان روز مانده؛ سیگنال تازه صادر نمی‌شود.');
+  if(locked())b.push('حد ضرر روزانه پر شده است. امروز معامله نکنید.');
+  if(M.time&&!M.newsOk)b.push('خبرها دریافت نشد؛ امتیازها بدون خبر است.');
+  const note='<p class="mu">کمک‌تحلیل است، نه مشاوره مالی؛ سود تضمین‌شده ندارد.</p>';
+  $('banners').innerHTML=b.map(x=>`<div class="banner">${x}</div>`).join('')+note}
+function renderSignals(){
+  const m=M.macro,v=(x,f)=>x==null?'—':f(x);
+  $('kpis').innerHTML=kpi('ترس و طمع',v(m.fng,x=>x))+kpi('ارزش بازار ۲۴س',v(m.mcap,pct),cls(m.mcap))+kpi('سهم بیت‌کوین',v(m.dom,x=>x.toFixed(1)+'%'))+kpi('دلار (فارکس، ۳ روز)',v(m.dxy,pct),cls(-m.dxy||0))+kpi('طلا (PAXG)',v(m.gold,pct),cls(m.gold))+kpi('فاندینگ BTC',v(m.funding?.BTC,x=>x.toFixed(3)+'%'));
+  if(!M.time)return;
+  const list=Object.values(M.coins).sort((a,b)=>Math.abs(b.score)-Math.abs(a.score));
+  const sigs=list.filter(c=>c.signal).slice(0,4);
+  $('signals').innerHTML=sigs.length?sigs.map(c=>{const s=c.signal,z=sizing(s),has=active().some(t=>t.sym===c.sym);
+    return`<div class="card"><div class="row"><b>${esc(c.sym)}/USDT</b>${side(s.dir)}</div>
+    <div class="row mu"><span>${TYPE[s.type]}</span><span>قدرت ${Math.abs(c.score)} از ۱۰۰</span></div>
+    <div class="bar"><i style="width:${Math.abs(c.score)}%;background:var(--${s.dir>0?'up':'dn'})"></i></div>${lvls(s)}
+    <div class="mu">مقدار: ${n(fmt(z.qty)+' '+esc(c.sym))} (≈ ${n(fmt(z.value)+' $')})؛ زیان در حد ضرر ≈ ${n(z.loss.toFixed(2)+' $')} + کارمزد</div>
+    ${s.dir<0?'<div class="mu wn">فروش استقراضی به حساب فیوچرز نیاز دارد. بدون اهرم.</div>':''}
+    <details><summary class="mu">چرا؟</summary><ul class="why">${c.why.slice(0,9).map(w=>`<li class="${cls(w[0])}">${esc(w[1])}</li>`).join('')}</ul></details>
+    <div class="row" style="margin-top:8px"><button class="pri" data-acc="${esc(c.sym)}" ${has||locked()?'disabled':''}>${has?'ثبت شده':'ثبت و ردیابی'}</button><button data-chart="${esc(c.sym)}">نمودار</button></div></div>`}).join('')
+    :'<div class="card">الان فرصت مناسبی دیده نمی‌شود. معامله نکردن هم یک تصمیم است.</div>';
+  $('all').innerHTML='<tr><th>ارز</th><th>قیمت</th><th>۲۴س</th><th>امتیاز</th><th>وضعیت</th></tr>'+list.map(c=>`<tr data-chart="${esc(c.sym)}" style="cursor:pointer"><td><b>${esc(c.sym)}</b></td><td>${n(fmt(c.live))}</td><td class="${cls(c.chg)}">${pct(c.chg)}</td><td class="${cls(c.score)}">${n(c.score)}</td><td class="mu">${c.signal?'دارای سیگنال':c.no}</td></tr>`).join('')}
+function renderTrades(){
+  const a=active();
+  $('open').innerHTML=a.length?a.map(t=>{const pnl=t.status==='open'?(t.booked||0)+netPnl(t,t.half?t.qty/2:t.qty,t.last):0;
+    return`<div class="card"><div class="row"><b>${esc(t.sym)}/USDT</b>${side(t.dir)}</div>
+    <div class="row"><span class="tag ${t.status==='open'?'up':'wn'}">${t.status==='open'?(t.half?'باز، هدف ۱ گرفته شد':'باز'):'در انتظار فعال شدن'}</span><b class="${cls(pnl)}">${t.status==='open'?usd(pnl):''}</b></div>
+    ${lvls(t)}<div class="mu">قیمت فعلی ${n(fmt(t.last))} · مقدار ${n(fmt(t.qty))} · ${TYPE[t.type]}<br>مهلت: ${faTime(t.expiry)}</div>
+    <button data-close="${Number(t.id)}" style="margin-top:8px">${t.status==='open'?'خودم می‌بندم':'لغو سفارش'}</button></div>`}).join(''):'<div class="card mu">معامله فعالی ندارید.</div>'}
+function renderNews(){
+  const all=newsAvg(M.news),cr=newsAvg(M.news.filter(a=>a.cat==='crypto')),ma=newsAvg(M.news.filter(a=>a.cat==='macro'));
+  const lab=x=>x>.25?'مثبت':x<-.25?'منفی':'خنثی';
+  $('newsk').innerHTML=kpi('کلی',lab(all),cls(Math.abs(all)>.25?all:0))+kpi('رمزارز',lab(cr),cls(Math.abs(cr)>.25?cr:0))+kpi('اقتصاد و ژئوپلیتیک',lab(ma),cls(Math.abs(ma)>.25?ma:0));
+  $('news').innerHTML=M.news.slice(0,60).map(a=>`<a class="news" target="_blank" rel="noopener noreferrer" href="${esc(a.url)}"><span class="${cls(a.s)}">●</span> ${esc(a.title)}<div class="mu">${esc(a.src)} · ${faTime(a.t)}</div></a>`).join('')||'<div class="mu">خبری دریافت نشده است.</div>'}
+function renderPerf(){
+  const c=trades.filter(t=>t.status==='closed'),win=c.filter(t=>t.pnl>0),sum=c.reduce((q,t)=>q+t.pnl,0),gl=-c.filter(t=>t.pnl<0).reduce((q,t)=>q+t.pnl,0),gw=win.reduce((q,t)=>q+t.pnl,0),td=todayPnl();
+  $('perfk').innerHTML=kpi('سود/زیان امروز',usd(td),cls(td))+kpi('سود/زیان کل',usd(sum),cls(sum))+kpi('درصد برد',c.length?n((win.length/c.length*100).toFixed(0)+'%'):'—')+kpi('تعداد معامله',c.length)+kpi('ضریب سود',gl?n((gw/gl).toFixed(2)):'—');
+  $('journal').innerHTML='<tr><th>زمان</th><th>ارز</th><th>جهت</th><th>ورود</th><th>خروج</th><th>دلیل</th><th>نتیجه</th></tr>'+trades.filter(t=>t.status==='closed'||t.status==='cancel').reverse().map(t=>`<tr><td>${faTime(t.closedAt)}</td><td>${esc(t.sym)}</td><td>${t.dir>0?'خرید':'فروش'}</td><td>${n(fmt(t.entry))}</td><td>${n(fmt(t.exit))}</td><td>${esc(t.reason)}</td><td class="${cls(t.pnl)}">${usd(+t.pnl||0)}</td></tr>`).join('')}
+
+/* ---------- نمودار ---------- */
+function chart(sym){
+  const c=M.coins[sym];if(!c)return;const t=active().find(x=>x.sym===sym)||c.signal;
+  $('dt').textContent=sym+'/USDT · 4h';
+  $('dinfo').innerHTML=(t?lvls(t):'')+`<p class="mu">حمایت ${n(fmt(c.t.sup))} · مقاومت ${n(fmt(c.t.res))} · RSI ${n(c.t.rsi.toFixed(0))}<br><span style="color:#7c8cff">— EMA20</span> <span class="wn">— EMA50</span></p>`;
+  $('dlg').showModal();
+  const cv=$('cv'),r=window.devicePixelRatio||1,W=cv.clientWidth,H=320;cv.width=W*r;cv.height=H*r;
+  const g=cv.getContext('2d');g.scale(r,r);g.clearRect(0,0,W,H);
+  const all=c.k4,cl=all.map(x=>x.c),a=ema(cl,20).slice(-60),b=ema(cl,50).slice(-60),k=all.slice(-60);
+  const lines=t?[[t.entry,'#e8ecf8'],[t.curSl??t.sl,'#ff5d73'],[t.tp1,'#22d39a'],[t.tp2,'#22d39a']]:[];
+  const vals=[...k.map(x=>x.h),...k.map(x=>x.l),...lines.map(x=>x[0])],hi=Math.max(...vals),lo=Math.min(...vals);
+  const pw=W-64,y=v=>8+(hi-v)/(hi-lo||1)*(H-16),x=i=>(i+.5)*pw/k.length;
+  k.forEach((q,i)=>{g.strokeStyle=g.fillStyle=q.c>=q.o?'#22d39a':'#ff5d73';g.beginPath();g.moveTo(x(i),y(q.h));g.lineTo(x(i),y(q.l));g.stroke();
+    g.fillRect(x(i)-pw/k.length*.32,y(Math.max(q.o,q.c)),pw/k.length*.64,Math.max(1,Math.abs(y(q.o)-y(q.c))))});
+  for(const[arr,col]of[[a,'#7c8cff'],[b,'#ffc14d']]){g.strokeStyle=col;g.beginPath();arr.forEach((v,i)=>i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v)));g.stroke()}
+  g.font='10px sans-serif';g.textAlign='left';
+  for(const[v,col]of[...lines,[c.live,'#8e99bb']]){g.strokeStyle=g.fillStyle=col;g.setLineDash([5,4]);g.beginPath();g.moveTo(0,y(v));g.lineTo(pw,y(v));g.stroke();g.setLineDash([]);g.fillText(fmt(v),pw+4,y(v)+3)}
+}
+
+/* ---------- بک‌تست ---------- */
+function backtest(k){
+  const d=indicators(k),out=[];
+  for(let i=200;i<k.length-7;i++){
+    const t=techScore(d,i),dir=t.score>0?1:-1;
+    if(Math.abs(t.score)<S.th+10||(S.spot&&dir<0)||(dir>0&&t.rsi>74)||(dir<0&&t.rsi<26))continue;
+    const entry=k[i+1].o,R=.9*t.atr,tr={dir,type:'market',entry,sl:entry-dir*R,tp1:entry+dir*R,tp2:entry+dir*1.8*R,qty:1/R,fee:S.fee,created:k[i+1].t,expiry:k[i+1].t+6*4*3600e3};
+    const bars=k.slice(i+1,i+7);let r=replay(tr,bars),pnl=r.pnl;
+    if(r.status!=='closed'){const px=bars.at(-1).c;pnl=r.booked+netPnl(tr,r.half?tr.qty/2:tr.qty,px);r.closedAt=bars.at(-1).t}
+    out.push(pnl);while(k[i+1]&&k[i+1].t<r.closedAt)i++;
+  }
+  return out}
+async function runBacktest(){
+  const btn=$('bt');btn.disabled=true;let html='<tr><th>ارز</th><th>معامله</th><th>برد</th><th>جمع R</th><th>میانگین R</th></tr>',all=[];
+  const row=(name,a)=>{const s=a.reduce((q,v)=>q+v,0);return`<tr><td><b>${esc(name)}</b></td><td>${a.length}</td><td>${a.length?n((a.filter(v=>v>0).length/a.length*100).toFixed(0)+'%'):'—'}</td><td class="${cls(s)}">${n(s.toFixed(1))}</td><td class="${cls(s)}">${a.length?n((s/a.length).toFixed(2)):'—'}</td></tr>`};
+  for(const sym of coinList()){btn.textContent='در حال آزمون '+sym+'…';
+    try{const r=backtest((await klines(sym,'4h',1000)).slice(0,-1));all.push(...r);html+=row(sym,r);$('btt').innerHTML=html}catch(e){}}
+  $('btt').innerHTML=html+row('کل',all)+`<tr><td colspan="5" class="mu">R یعنی مقدار ریسک هر معامله. اگر میانگین R منفی است، به سیگنال‌ها اعتماد نکنید.</td></tr>`;
+  btn.disabled=false;btn.textContent='اجرای بک‌تست'}
+
+/* ---------- کنترل ---------- */
+const coinList=()=>[...new Set(['BTC',...S.coins.toUpperCase().split(/[,،\s]+/).filter(x=>/^[A-Z0-9]{2,10}$/.test(x))])].slice(0,25);
+async function analyze(){
+  if(busy)return;busy=true;$('refresh').disabled=true;$('status').textContent='در حال تحلیل (خبرها چند ثانیه طول می‌کشد)…';
+  try{
+    const list=coinList(),coins={};
+    const prices=(async()=>{for(let i=0;i<list.length;i+=4)await Promise.all(list.slice(i,i+4).map(async s=>{try{coins[s]=await analyzeCoin(s)}catch(e){}}))})();
+    await Promise.allSettled([prices,loadNews(),loadMacro()]);
+    M.coins=coins;M.time=Date.now();decide();render();
+    $('status').textContent=`به‌روزرسانی ${faTime(M.time)} · منبع قیمت: ${Object.keys(coins).length?PROVIDERS[prov][0]:'ناموفق'}`;
+  }catch(e){console.error(e);$('status').textContent='خطا در تحلیل؛ دوباره تلاش کنید'}
+  finally{busy=false;$('refresh').disabled=false}
+}
+function report(){
+  const m=M.macro;
+  return`تو تحلیلگر محتاط بازار رمزارز هستی. اگر وب‌جستجو داری خبرهای امروز را بررسی کن. سیگنال‌های زیر را نقد کن و بگو کدام را رد می‌کنی و چرا.
+زمان: ${new Date().toISOString()}
+کلان: ترس‌وطمع ${m.fng??'-'}، تغییر بازار ${m.mcap?.toFixed(2)??'-'}%، دلار ${m.dxy?.toFixed(2)??'-'}%، طلا ${m.gold?.toFixed(2)??'-'}%
+ارزها:
+${Object.values(M.coins).map(c=>`${c.sym} قیمت ${c.live} امتیاز ${c.score} RSI ${c.t.rsi.toFixed(0)}${c.signal?` | ${c.signal.dir>0?'خرید':'فروش'} ${c.signal.type} ورود ${fmt(c.signal.entry)} ضرر ${fmt(c.signal.sl)} هدف ${fmt(c.signal.tp1)}/${fmt(c.signal.tp2)}`:''}`).join('\n')}
+تیترها:
+${M.news.slice(0,25).map(a=>'- '+a.title).join('\n')}`}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function fillSettings(){for(const key of Object.keys(DEF)){const el=$('s-'+key);if(!el)continue;el.type==='checkbox'?el.checked=S[key]:el.value=S[key]}}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-p],[data-acc],[data-chart],[data-close]');if(!b)return;
+  if(b.dataset.p){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p-'+b.dataset.p));scrollTo(0,0)}
+  else if(b.dataset.acc)accept(b.dataset.acc);else if(b.dataset.chart)chart(b.dataset.chart);else closeTrade(+b.dataset.close)});
+$('refresh').onclick=analyze;$('bt').onclick=runBacktest;
+$('save').onclick=()=>{for(const key of Object.keys(DEF)){const el=$('s-'+key);if(!el)continue;
+    if(el.type==='checkbox')S[key]=el.checked;else if(typeof DEF[key]==='number'){const v=parseFloat(el.value);S[key]=isFinite(v)?clamp(v,+el.min||0,el.max?+el.max:1e12):DEF[key]}else S[key]=el.value}
+  S.eventDay=new Date().toDateString();store.set('settings',S);fillSettings();
+  if(S.notif&&window.Notification)Notification.requestPermission();
+  toast('ذخیره شد');analyze()};
+$('copyai').onclick=async()=>{try{await navigator.clipboard.writeText(report());toast('کپی شد؛ در دستیار هوش مصنوعی بچسبانید')}catch(e){download('report.txt',report(),'text/plain')}};
+$('exp').onclick=()=>download('trades-backup.json',JSON.stringify(trades),'application/json');
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());
+    if(!Array.isArray(d)||!d.every(t=>/^[A-Z0-9]{2,10}$/.test(t.sym)&&isFinite(t.entry)&&['open','pending','closed','cancel'].includes(t.status)))throw 0;
+    if(!confirm('دفتر فعلی با فایل جایگزین شود؟'))return;trades=d;store.set('trades',trades);render()}catch(x){toast('فایل معتبر نیست')}e.target.value=''};
+$('csv').onclick=()=>download('trades.csv','\ufefftime,symbol,side,entry,exit,qty,pnl,reason\n'+trades.filter(t=>t.status==='closed').map(t=>[new Date(t.closedAt).toISOString(),t.sym,t.dir>0?'buy':'sell',t.entry,t.exit,t.qty,(+t.pnl).toFixed(4),String(t.reason).replace(/[,\n]/g,' ')].join(',')).join('\n'),'text/csv');
+fillSettings();render();
+track().finally(analyze);
+setInterval(()=>{if(active().length)track()},30000);
+setInterval(analyze,15*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){track();if(Date.now()-M.time>15*60e3)analyze()}});
+</script>
 </body>
 </html>
