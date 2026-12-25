@@ -66,13 +66,14 @@ canvas{width:100%;height:320px;display:block}
 
 <section class="page" id="p-news">
   <h2>حال‌وهوای خبرها</h2><div class="grid" id="newsk"></div>
-  <p class="mu">امتیاز خبر با کلمات کلیدی تیترها حساب می‌شود و ممکن است اشتباه کند. خبرهای مهم را خودتان باز کنید.</p>
+  <p class="mu">خبر فقط می‌تواند سیگنال را رد کند، نه بسازد. امتیاز خبر با کلمات کلیدی تیترها حساب می‌شود و ممکن است اشتباه کند. خبرهای مهم را خودتان باز کنید.</p>
   <div class="card" style="margin-top:8px">
     <b>تقویم اقتصادی و فارکس</b>
     <p class="mu">پیش از معامله، خبرهای قرمز امروز (FOMC، CPI، NFP) را ببینید.</p>
     <a class="btn" target="_blank" rel="noopener" href="https://www.forexfactory.com/calendar?day=today">ForexFactory</a>
     <button id="copyai">کپی گزارش برای تحلیل هوش مصنوعی</button>
   </div>
+  <h2>وضعیت منابع خبر</h2><div class="card" id="sources">—</div>
   <h2>تیترها</h2><div class="card" id="news"></div>
 </section>
 
@@ -80,9 +81,9 @@ canvas{width:100%;height:320px;display:block}
   <h2>عملکرد معاملات شما</h2><div class="grid" id="perfk"></div>
   <h2>دفتر معاملات</h2><div class="card scroll"><table id="journal"></table></div>
   <p style="margin-top:8px"><button id="exp">پشتیبان‌گیری</button> <button id="imp">بازیابی</button> <button id="csv">خروجی CSV</button><input type="file" id="file" accept=".json" hidden></p>
-  <h2>آزمون روی گذشته (بک‌تست)</h2>
-  <div class="card"><p class="mu">فقط بخش تکنیکال روی کندل‌های ۴ ساعته گذشته، با ورود بازار و کارمزد. خبر، فیلتر روزانه و سفارش معلق در آن نیست.</p>
-  <button id="bt" class="pri">اجرای بک‌تست</button><div class="scroll"><table id="btt"></table></div></div>
+  <h2>آزمایشگاه روش سیگنال</h2>
+  <div class="card"><p class="mu">روش‌ها روی ۶۵٪ اول تاریخچه مقایسه و بهترین روی ۳۵٪ آخر داوری می‌شود؛ با همان قانون بسته شدن در پایان روز و کارمزد. خبر در آن نیست.</p>
+  <button id="bt" class="pri">آزمایش دوباره روش‌ها</button><div class="scroll"><table id="btt"></table></div></div>
 </section>
 
 <section class="page" id="p-set">
@@ -139,7 +140,7 @@ async function getJSON(url,ms=9000){const c=new AbortController(),h=setTimeout((
   try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(h)}}
 
 /* ---------- داده قیمت: چند منبع پشتیبان ---------- */
-const bin=base=>async(s,iv,lim)=>(await getJSON(`${base}/api/v3/klines?symbol=${s}USDT&interval=${iv}&limit=${lim}`)).map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));
+const bin=base=>async(s,iv,lim,end)=>(await getJSON(`${base}/api/v3/klines?symbol=${s}USDT&interval=${iv}&limit=${lim}${end?'&endTime='+end:''}`)).map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));
 const PROVIDERS=[
  ['Binance Data',bin('https://data-api.binance.vision')],
  ['Binance',bin('https://api.binance.com')],
@@ -151,6 +152,13 @@ const PROVIDERS=[
    if(!j.result?.list?.length)throw new Error('empty');return j.result.list.map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]})).reverse()}]
 ];
 let prov=store.get('prov',0);
+async function history(s,pages=3){
+  let all=[],end;
+  for(let p=0;p<pages;p++){let d=null;
+    for(const base of['https://data-api.binance.vision','https://api.binance.com']){try{d=await bin(base)(s,'4h',1000,end);break}catch(e){}}
+    if(!d||!d.length)break;all=d.concat(all);end=d[0].t-1;if(d.length<1000)break}
+  if(!all.length)all=await klines(s,'4h',1000);
+  return all.filter(x=>x.t+4*3600e3<=Date.now())}
 async function klines(s,iv,lim){let err;
   for(let i=0;i<PROVIDERS.length;i++){const j=(prov+i)%PROVIDERS.length;
     try{const d=await PROVIDERS[j][1](s,iv,lim);if(!d.length)throw new Error('empty');if(j!==prov){prov=j;store.set('prov',j)}return d}catch(e){err=e}}
@@ -198,24 +206,30 @@ const NAMES={BTC:/bitcoin|\bbtc\b/i,ETH:/ethereum|\beth\b|\bether\b/i,SOL:/solan
 function sentiment(t){let s=0;for(const[r,w]of POS)if(r.test(t))s+=w;for(const[r,w]of NEG)if(r.test(t))s-=w;return clamp(s,-3,3)}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const gdTime=s=>{const m=/(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)/.exec(s||'');return m?Date.UTC(m[1],m[2]-1,m[3],m[4],m[5],m[6]):Date.now()};
+const FEEDS=[['Federal Reserve','https://www.federalreserve.gov/feeds/press_all.xml','macro'],['BBC اقتصاد','https://feeds.bbci.co.uk/news/business/rss.xml','macro'],['BBC خاورمیانه','https://feeds.bbci.co.uk/news/world/middle_east/rss.xml','macro'],['FXStreet فارکس','https://www.fxstreet.com/rss/news','macro'],['Cointelegraph','https://cointelegraph.com/rss','crypto'],['CoinDesk','https://www.coindesk.com/arc/outboundfeeds/rss/','crypto']];
+const parseDate=x=>{const t=Date.parse(/^\d{4}-\d\d-\d\d \d/.test(x||'')?x.replace(' ','T')+'Z':x);return isFinite(t)?t:0};
+async function rss(url){
+  try{const j=await getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url),12000);
+    if(j.status==='ok'&&j.items?.length)return j.items.map(a=>({title:a.title,url:a.link,t:parseDate(a.pubDate)}))}catch(e){}
+  const c=new AbortController(),h=setTimeout(()=>c.abort(),12000);
+  try{const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url),{signal:c.signal});if(!r.ok)throw new Error(r.status);
+    const x=new DOMParser().parseFromString(await r.text(),'text/xml');
+    return[...x.querySelectorAll('item')].slice(0,20).map(i=>({title:i.querySelector('title')?.textContent.trim(),url:i.querySelector('link')?.textContent.trim(),t:parseDate(i.querySelector('pubDate')?.textContent)}))}
+  finally{clearTimeout(h)}}
 async function loadNews(){
-  const cached=store.get('news2',null);
-  if(cached&&Date.now()-cached.time<15*60e3){M.news=cached.items;M.newsOk=cached.items.length>0;return}
-  const items=[];
-  const gd=async(q,cat)=>{const j=await getJSON(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q+' sourcelang:english')}&mode=ArtList&maxrecords=60&timespan=1d&sort=datedesc&format=json`,15000);
-    for(const a of j.articles||[])items.push({title:a.title,url:a.url,src:a.domain,t:gdTime(a.seendate),cat})};
-  const cv=getJSON('https://cryptocurrency.cv/api/news?limit=50').then(j=>{for(const a of j.articles||[])items.push({title:a.title,url:a.link,src:a.source,t:Date.parse(a.pubDate)||Date.now(),cat:'crypto'})}).catch(()=>{});
-  try{await gd('(bitcoin OR ethereum OR cryptocurrency)','crypto')}catch(e){}
-  await sleep(5600);
-  try{await gd('("federal reserve" OR inflation OR "interest rates" OR sanctions OR missile OR ceasefire OR tariffs OR "oil prices" OR "dollar index" OR Iran)','macro')}catch(e){}
-  if(!items.some(a=>a.cat==='macro')){await sleep(6000);try{await gd('(inflation OR sanctions OR ceasefire OR tariffs OR Iran)','macro')}catch(e){}}
-  await cv;
-  const JUNK=/⛽|gwei|analysis report|\b\d{1,2}[mh]\b|jasmine/i;
-  const seen=new Set();
-  M.news=items.filter(a=>{if(!a.title||JUNK.test(a.title)||!/^https?:\/\//i.test(a.url||''))return false;const key=a.title.toLowerCase().replace(/\W/g,'').slice(0,60);if(seen.has(key))return false;seen.add(key);return true})
-    .map(a=>({...a,s:sentiment(a.title)})).sort((a,b)=>b.t-a.t).slice(0,120);
-  M.newsOk=M.news.length>0;
-  if(M.newsOk)store.set('news2',{time:Date.now(),items:M.news});else if(cached){M.news=cached.items;M.newsOk=true}
+  const cached=store.get('news3',null);
+  if(cached&&Date.now()-cached.time<15*60e3){M.news=cached.items;M.sources=cached.sources;M.newsOk=cached.items.length>0;return}
+  const items=[],sources={};
+  const take=(name,cat,list)=>{const ok=list.filter(a=>a.title&&Date.now()-a.t<48*3600e3);sources[name]=ok.length;for(const a of ok)items.push({...a,src:name,cat})};
+  const feeds=FEEDS.map(([name,url,cat])=>rss(url).then(l=>take(name,cat,l)).catch(()=>sources[name]=-1));
+  const gdelt=getJSON(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent('(inflation OR sanctions OR ceasefire OR tariffs OR Iran) sourcelang:english')}&mode=ArtList&maxrecords=50&timespan=1d&sort=datedesc&format=json`,15000)
+    .then(j=>take('GDELT ژئوپلیتیک','macro',(j.articles||[]).map(a=>({title:a.title,url:a.url,t:gdTime(a.seendate)})))).catch(()=>sources['GDELT ژئوپلیتیک']=-1);
+  await Promise.all([...feeds,gdelt]);
+  const JUNK=/⛽|gwei|analysis report|jasmine/i,seen=new Set();
+  M.news=items.filter(a=>{if(JUNK.test(a.title)||!/^https?:\/\//i.test(a.url||''))return false;const key=a.title.toLowerCase().replace(/\W/g,'').slice(0,60);if(seen.has(key))return false;seen.add(key);return true})
+    .map(a=>({...a,s:sentiment(a.title)})).sort((a,b)=>b.t-a.t).slice(0,140);
+  M.sources=sources;M.newsOk=M.news.length>0;
+  if(M.newsOk)store.set('news3',{time:Date.now(),items:M.news,sources});
 }
 function newsAvg(list){let s=0,w=0;for(const a of list){if(!a.s)continue;const wt=Math.exp(-(Date.now()-a.t)/(8*3600e3));s+=a.s*wt;w+=wt}return w?s/Math.max(w,3):0}
 
@@ -243,17 +257,27 @@ function macroScore(){const m=M.macro,why=[];let s=0;const add=(v,t)=>{s+=v;why.
   return{score:s,why}}
 
 /* ---------- ساخت سیگنال ---------- */
-function levels(dir,type,t){
-  const a=t.atr;let entry=t.price;
-  if(type==='limit')entry=dir>0?Math.max(t.e20,t.price-.45*a):Math.min(t.e20,t.price+.45*a);
-  if(type==='stop')entry=dir>0?t.res+.08*a:t.sup-.08*a;
-  const R=.9*a;return{entry,sl:entry-dir*R,tp1:entry+dir*R,tp2:entry+dir*1.8*R}}
+const BAR=4*3600e3;
+/* هر قانون فقط از کندل‌های بسته‌شده استفاده می‌کند و جهت +1، -1 یا 0 می‌دهد */
+const RULES={
+  score:{name:'امتیاز چندعاملی',dir:(d,i)=>{const t=techScore(d,i);if(Math.abs(t.score)<S.th+10)return 0;const x=Math.sign(t.score);return(x>0&&t.rsi>74)||(x<0&&t.rsi<26)?0:x}},
+  pullback:{name:'پولبک در روند',dir:(d,i)=>{const x=d.k[i],a=d.e20[i],b=d.e50[i],c=d.e200[i],r=d.rsi[i];
+    if(a>b&&b>c&&x.l<=a&&x.c>a&&x.c>x.o&&r>40&&r<65)return 1;if(a<b&&b<c&&x.h>=a&&x.c<a&&x.c<x.o&&r<60&&r>35)return-1;return 0}},
+  breakout:{name:'شکست با حجم',dir:(d,i)=>{const k=d.k,x=k[i];let hi=-Infinity,lo=Infinity,v=0;for(let j=i-20;j<i;j++){hi=Math.max(hi,k[j].h);lo=Math.min(lo,k[j].l);v+=k[j].v}
+    if(x.v<1.5*v/20)return 0;if(x.c>hi&&d.e50[i]>d.e200[i])return 1;if(x.c<lo&&d.e50[i]<d.e200[i])return-1;return 0}},
+  reversal:{name:'بازگشت از اشباع',dir:(d,i)=>{let m=0,q=0;for(let j=i-19;j<=i;j++)m+=d.c[j]/20;for(let j=i-19;j<=i;j++)q+=(d.c[j]-m)**2/20;const sd=Math.sqrt(q);
+    if(d.rsi[i]<32&&d.c[i]<m-2*sd)return 1;if(d.rsi[i]>68&&d.c[i]>m+2*sd)return-1;return 0}}
+};
+const VARIANTS=[];
+for(const rule in RULES)for(const type of['market',rule==='breakout'?'stop':'limit'])for(const k of[1,1.5,2])VARIANTS.push({id:`${rule}|${type}|${k}`,rule,type,k});
+function order(v,d,i,dir,price){
+  const x=d.k[i],a=d.atr[i];let entry=price;
+  if(v.type==='limit')entry=x.c-dir*.3*a;
+  if(v.type==='stop')entry=(dir>0?x.h:x.l)+dir*.1*a;
+  return{dir,type:v.type,...exits(dir,entry,v.k*a)}}
+function exits(dir,entry,R){return{entry,sl:entry-dir*R,tp1:entry+dir*R,tp2:entry+dir*2*R}}
 /* نسبت سود به زیان پس از کارمزد (سود = نصف در هدف ۱ و نصف در هدف ۲) */
 function netRR(s){const cost=s.entry*2*S.fee/100,win=(Math.abs(s.tp1-s.entry)+Math.abs(s.tp2-s.entry))/2-cost;return win/(Math.abs(s.entry-s.sl)+cost)}
-function orderType(dir,t){
-  const toBreak=dir>0?t.res-t.price:t.price-t.sup;
-  if(toBreak>0&&toBreak<.35*t.atr)return'stop';
-  return dir*(t.price-t.e20)>.6*t.atr?'limit':'market'}
 async function analyzeCoin(sym){
   const[k4,k1,kd]=await Promise.all([klines(sym,'4h',300),klines(sym,'1h',150),klines(sym,'1d',120)]);
   const closed=(k,ms)=>k.filter(x=>x.t+ms<=Date.now());
@@ -261,7 +285,7 @@ async function analyzeCoin(sym){
   if(c4.length<60||c1.length<60||cd.length<50)throw new Error('short');
   const d4=indicators(c4),d1=indicators(c1),dd=indicators(cd),t=techScore(d4,c4.length-1);
   const live=k1.at(-1).c,i1=c1.length-1,j=cd.length-1;
-  return{sym,k4,t:{...t,price:live},live,chg:(live/k1[Math.max(0,k1.length-25)].c-1)*100,
+  return{sym,k4,d:d4,t:{...t,price:live},live,chg:(live/k1[Math.max(0,k1.length-25)].c-1)*100,
     h1:(d1.e20[i1]>d1.e50[i1]?1:-1)*10+(d1.rsi[i1]>52?5:d1.rsi[i1]<48?-5:0),
     day:dd.e20[j]>dd.e50[j]?1:-1}}
 function decide(){
@@ -280,15 +304,19 @@ function decide(){
     const f=M.macro.funding?.[c.sym];
     if(f!=null){if(f>.04)add(-7,'فاندینگ بالا (خریدارها شلوغ‌اند)');else if(f<-.02)add(5,'فاندینگ منفی (احتمال فشار صعودی)')}
     c.score=Math.round(clamp(s,-100,100));c.why=why.filter(w=>Math.abs(w[0])>=1).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]));
-    const dir=c.score>0?1:-1,th=S.th+(S.event?10:0),hoursLeft=(endOfDay()-Date.now())/3600e3;
     c.signal=null;c.no='';
-    if(Math.abs(c.score)<th)c.no='جهت روشن نیست';
-    else if(S.spot&&dir<0)c.no='نزولی؛ در اسپات خرید نکنید';
-    else if(dir*c.t.score<10)c.no='کندل ۴ ساعته تأیید نمی‌کند';
-    else if((dir>0&&c.t.rsi>74)||(dir<0&&c.t.rsi<26))c.no='حرکت بیش از حد کشیده شده';
-    else if(hoursLeft<3)c.no='کمتر از ۳ ساعت تا پایان روز';
-    else{const type=orderType(dir,c.t),L=levels(dir,type,c.t);if(netRR(L)<1)c.no='حرکت کوچک است؛ کارمزد سود را می‌خورد';
-      else c.signal={sym:c.sym,dir,type,...L,score:c.score}}
+    if(!LAB){c.no='روش هنوز آزمایش نشده';continue}
+    const v=LAB.v,d=c.d,n4=d.k.length-1,dir=RULES[v.rule].dir(d,n4),late=Date.now()-(d.k[n4].t+BAR);
+    if(!dir){c.no='شرط ورود برقرار نیست';continue}
+    const o=order(v,d,n4,dir,c.live),veto=S.event?3:8,outside=globalNews+mac.score;
+    if(S.spot&&dir<0)c.no='نزولی؛ در اسپات خرید نکنید';
+    else if(late>3600e3)c.no='فرصت گذشته؛ منتظر کندل بعدی';
+    else if(v.type==='market'&&Math.abs(c.live-d.k[n4].c)>.3*d.atr[n4])c.no='قیمت از نقطه ورود دور شده';
+    else if(v.type!=='market'&&dir*(c.live-o.entry)*(v.type==='limit'?1:-1)<0)c.no='قیمت از سفارش رد شده';
+    else if((endOfDay()-Date.now())<4*3600e3)c.no='کمتر از ۴ ساعت تا پایان روز';
+    else if(dir*outside<-veto)c.no='خبر و کلان مخالف است';
+    else if(netRR(o)<1)c.no='حرکت کوچک است؛ کارمزد سود را می‌خورد';
+    else c.signal={sym:c.sym,...o,score:c.score,proven:LAB.pass};
   }
 }
 function sizing(sig){
@@ -367,7 +395,7 @@ const TYPE={market:'بازار (همین حالا)',limit:'سفارش لیمیت
 const side=d=>d>0?'<span class="tag up">خرید / لانگ</span>':'<span class="tag dn">فروش / شورت</span>';
 const lvls=s=>`<div class="lv"><div><span>ورود</span><b>${n(fmt(s.entry))}</b></div><div><span>حد ضرر</span><b class="dn">${n(fmt(s.curSl??s.sl))}</b></div><div><span>هدف ۱ (نصف)</span><b class="up">${n(fmt(s.tp1))}</b></div><div><span>هدف ۲</span><b class="up">${n(fmt(s.tp2))}</b></div></div>`;
 const kpi=(l,v,c='')=>`<div class="card kpi"><span class="mu">${l}</span><b class="${c}">${v}</b></div>`;
-function render(){renderBanners();renderSignals();renderTrades();renderNews();renderPerf()}
+function render(){renderBanners();renderSignals();renderTrades();renderNews();renderPerf();renderLab()}
 function renderBanners(){
   const b=[],h=(endOfDay()-Date.now())/3600e3,dow=new Date().getUTCDay(),md=new Date().toISOString().slice(5,10);
   if(M.time&&!Object.keys(M.coins).length)b.push('داده قیمت دریافت نشد. اینترنت یا فیلترشکن را بررسی کنید و دوباره تحلیل بزنید.');
@@ -377,6 +405,8 @@ function renderBanners(){
   if(locked())b.push('حد ضرر روزانه پر شده است. امروز معامله نکنید.');
   if(M.time&&!M.newsOk)b.push('خبرها دریافت نشد؛ امتیازها بدون خبر است.');
   if(M.time&&M.newsOk&&!M.news.some(a=>a.cat==='macro'))b.push('خبرهای اقتصادی و ژئوپلیتیک دریافت نشد؛ سیگنال‌ها بدون آن‌هاست.');
+  if(!LAB)b.push('روش سیگنال هنوز روی تاریخچه آزمایش نشده؛ چند دقیقه صفحه را باز نگه دارید.');
+  else if(!LAB.pass)b.push('روش فعلی در آزمون رد شده است. سیگنال‌ها فقط برای تمرین بدون پول‌اند.');
   const note='<p class="mu">کمک‌تحلیل است، نه مشاوره مالی؛ سود تضمین‌شده ندارد.</p>';
   $('banners').innerHTML=b.map(x=>`<div class="banner">${x}</div>`).join('')+note}
 function renderSignals(){
@@ -387,7 +417,7 @@ function renderSignals(){
   const sigs=list.filter(c=>c.signal).slice(0,4);
   $('signals').innerHTML=sigs.length?sigs.map(c=>{const s=c.signal,z=sizing(s),has=active().some(t=>t.sym===c.sym);
     return`<div class="card"><div class="row"><b>${esc(c.sym)}/USDT</b>${side(s.dir)}</div>
-    <div class="row mu"><span>${TYPE[s.type]}</span><span>قدرت ${Math.abs(c.score)} از ۱۰۰</span></div>
+    ${s.proven?'':'<div class="dn">آزمایشی: با پول واقعی وارد نشوید</div>'}<div class="row mu"><span>${TYPE[s.type]}</span><span>امتیاز ${n(c.score)}</span></div>
     <div class="bar"><i style="width:${Math.abs(c.score)}%;background:var(--${s.dir>0?'up':'dn'})"></i></div>${lvls(s)}
     <div class="mu">مقدار: ${n(fmt(z.qty)+' '+esc(c.sym))} (≈ ${n(fmt(z.value)+' $')})؛ زیان در حد ضرر ≈ ${n(z.loss.toFixed(2)+' $')} + کارمزد</div>
     ${s.dir<0?'<div class="mu wn">فروش استقراضی به حساب فیوچرز نیاز دارد. بدون اهرم.</div>':''}
@@ -404,8 +434,9 @@ function renderTrades(){
     <button data-close="${Number(t.id)}" style="margin-top:8px">${t.status==='open'?'خودم می‌بندم':'لغو سفارش'}</button></div>`}).join(''):'<div class="card mu">معامله فعالی ندارید.</div>'}
 function renderNews(){
   const all=newsAvg(M.news),cr=newsAvg(M.news.filter(a=>a.cat==='crypto')),ma=newsAvg(M.news.filter(a=>a.cat==='macro'));
-  const lab=x=>x>.25?'مثبت':x<-.25?'منفی':'خنثی';
-  $('newsk').innerHTML=kpi('کلی',lab(all),cls(Math.abs(all)>.25?all:0))+kpi('رمزارز',lab(cr),cls(Math.abs(cr)>.25?cr:0))+kpi('اقتصاد و ژئوپلیتیک',lab(ma),cls(Math.abs(ma)>.25?ma:0));
+  const lab=(x,list)=>!list.length?'بدون داده':x>.25?'مثبت':x<-.25?'منفی':'خنثی';
+  $('newsk').innerHTML=kpi('کلی',lab(all,M.news),cls(Math.abs(all)>.25?all:0))+kpi('رمزارز',lab(cr,M.news.filter(a=>a.cat==='crypto')),cls(Math.abs(cr)>.25?cr:0))+kpi('اقتصاد و ژئوپلیتیک',lab(ma,M.news.filter(a=>a.cat==='macro')),cls(Math.abs(ma)>.25?ma:0));
+  $('sources').innerHTML=Object.entries(M.sources||{}).map(([k,v])=>`<span class="tag ${v>0?'up':v<0?'dn':'wn'}" style="margin:2px;display:inline-block">${esc(k)}: ${v>0?v+' خبر':v<0?'خطا':'بدون خبر تازه'}</span>`).join('');
   $('news').innerHTML=M.news.slice(0,60).map(a=>`<a class="news" target="_blank" rel="noopener noreferrer" href="${esc(a.url)}"><span class="${cls(a.s)}">●</span> ${esc(a.title)}<div class="mu">${esc(a.src)} · ${faTime(a.t)}</div></a>`).join('')||'<div class="mu">خبری دریافت نشده است.</div>'}
 function renderPerf(){
   const c=trades.filter(t=>t.status==='closed'),win=c.filter(t=>t.pnl>0),sum=c.reduce((q,t)=>q+t.pnl,0),gl=-c.filter(t=>t.pnl<0).reduce((q,t)=>q+t.pnl,0),gw=win.reduce((q,t)=>q+t.pnl,0),td=todayPnl();
@@ -431,26 +462,55 @@ function chart(sym){
   for(const[v,col]of[...lines,[c.live,'#8e99bb']]){g.strokeStyle=g.fillStyle=col;g.setLineDash([5,4]);g.beginPath();g.moveTo(0,y(v));g.lineTo(pw,y(v));g.stroke();g.setLineDash([]);g.fillText(fmt(v),pw+4,y(v)+3)}
 }
 
-/* ---------- بک‌تست ---------- */
-function backtest(k){
-  const d=indicators(k),out=[];
+/* ---------- آزمایشگاه روش: انتخاب روی گذشته دور، داوری روی گذشته نزدیک ---------- */
+function simulate(v,d,dirs){
+  const k=d.k,out=[];
   for(let i=200;i<k.length-7;i++){
-    const t=techScore(d,i),dir=t.score>0?1:-1;
-    if(Math.abs(t.score)<S.th+10||(S.spot&&dir<0)||(dir>0&&t.rsi>74)||(dir<0&&t.rsi<26))continue;
-    const entry=k[i+1].o,R=.9*t.atr,tr={dir,type:'market',entry,sl:entry-dir*R,tp1:entry+dir*R,tp2:entry+dir*1.8*R,qty:1/R,fee:S.fee,created:k[i+1].t,expiry:k[i+1].t+6*4*3600e3};
+    const dir=dirs[i];if(!dir||(S.spot&&dir<0))continue;
+    const created=k[i+1].t,expiry=endOfDay(created);if(expiry-created<BAR)continue;
+    const tr={...order(v,d,i,dir,k[i+1].o),created,expiry,fee:S.fee};tr.qty=1/Math.abs(tr.entry-tr.sl);
     if(netRR(tr)<1)continue;
-    const bars=k.slice(i+1,i+7);let r=replay(tr,bars),pnl=r.pnl;
-    if(r.status!=='closed'){const px=bars.at(-1).c;pnl=r.booked+netPnl(tr,r.half?tr.qty/2:tr.qty,px);r.closedAt=bars.at(-1).t}
-    out.push(pnl);while(k[i+1]&&k[i+1].t<r.closedAt)i++;
+    const bars=[];for(let j=i+1;j<k.length&&k[j].t+BAR<=expiry;j++)bars.push(k[j]);
+    if(!bars.length)continue;
+    const r=replay(tr,bars);if(r.status==='pending')continue;
+    let pnl=r.pnl,end=r.closedAt;
+    if(r.status!=='closed'){const px=bars.at(-1).c;pnl=r.booked+netPnl(tr,r.half?tr.qty/2:tr.qty,px);end=bars.at(-1).t}
+    out.push({t:created,r:pnl});while(k[i+1]&&k[i+1].t<end)i++;
   }
   return out}
-async function runBacktest(){
-  const btn=$('bt');btn.disabled=true;let html='<tr><th>ارز</th><th>معامله</th><th>برد</th><th>جمع R</th><th>میانگین R</th></tr>',all=[];
-  const row=(name,a)=>{const s=a.reduce((q,v)=>q+v,0);return`<tr><td><b>${esc(name)}</b></td><td>${a.length}</td><td>${a.length?n((a.filter(v=>v>0).length/a.length*100).toFixed(0)+'%'):'—'}</td><td class="${cls(s)}">${n(s.toFixed(1))}</td><td class="${cls(s)}">${a.length?n((s/a.length).toFixed(2)):'—'}</td></tr>`};
-  for(const sym of coinList()){btn.textContent='در حال آزمون '+sym+'…';
-    try{const r=backtest((await klines(sym,'4h',1000)).slice(0,-1));all.push(...r);html+=row(sym,r);$('btt').innerHTML=html}catch(e){}}
-  $('btt').innerHTML=html+row('کل',all)+`<tr><td colspan="5" class="mu">R یعنی مقدار ریسک هر معامله. اگر میانگین R منفی است، به سیگنال‌ها اعتماد نکنید.</td></tr>`;
-  btn.disabled=false;btn.textContent='اجرای بک‌تست'}
+function stats(a){const n=a.length;if(!n)return{n:0,avg:0,sum:0,win:0,z:0};
+  const sum=a.reduce((q,x)=>q+x.r,0),avg=sum/n,sd=Math.sqrt(a.reduce((q,x)=>q+(x.r-avg)**2,0)/Math.max(1,n-1));
+  return{n,sum,avg,win:a.filter(x=>x.r>0).length/n*100,z:sd?avg/(sd/Math.sqrt(n)):0}}
+const labKey=()=>[S.spot,S.fee,S.th,S.coins].join('|');
+let LAB=store.get('lab',null),labRunning=false;
+if(LAB&&LAB.key!==labKey())LAB=null;
+async function runLab(){
+  if(labRunning)return;labRunning=true;const btn=$('bt');btn.disabled=true;
+  try{
+    const data=[];
+    for(const sym of coinList()){btn.textContent='دریافت تاریخچه '+sym+'…';try{const k=await history(sym);if(k.length>600)data.push({sym,d:indicators(k)})}catch(e){}}
+    if(!data.length){toast('تاریخچه دریافت نشد');return}
+    const start=Math.min(...data.map(x=>x.d.k[200].t)),split=start+(Date.now()-start)*.65,res=[],dirs={};
+    for(const[id,rule]of Object.entries(RULES)){btn.textContent='بررسی '+rule.name+'…';
+      dirs[id]=[];for(const{d}of data){const a=[];for(let i=200;i<d.k.length;i++)a[i]=rule.dir(d,i);dirs[id].push(a);await sleep(0)}}
+    for(let n=0;n<VARIANTS.length;n++){const v=VARIANTS[n];btn.textContent=`آزمایش ${n+1} از ${VARIANTS.length}…`;await sleep(0);
+      const tr=[],te=[],coins={};
+      data.forEach(({sym,d},c)=>{const out=simulate(v,d,dirs[v.rule][c]);for(const x of out)(x.t<split?tr:te).push(x);coins[sym]=stats(out.filter(x=>x.t>=split))});
+      res.push({v,train:stats(tr),test:stats(te),coins})}
+    /* انتخاب فقط با داده آموزش */
+    const best=res.filter(x=>x.train.n>=60).sort((a,b)=>b.train.avg*Math.sqrt(b.train.n)-a.train.avg*Math.sqrt(a.train.n))[0];
+    if(!best){toast('معامله کافی برای داوری نبود');return}
+    const pass=best.train.avg>0&&best.test.n>=40&&best.test.avg>.05&&best.test.z>1;
+    LAB={time:Date.now(),key:labKey(),split,v:best.v,train:best.train,test:best.test,coins:best.coins,pass};
+    store.set('lab',LAB);if(M.time){decide()}render();
+  }finally{labRunning=false;btn.disabled=false;btn.textContent='آزمایش دوباره روش‌ها'}
+}
+function renderLab(){
+  if(!LAB){$('btt').innerHTML='';return}
+  const v=LAB.v,row=(l,x)=>`<tr><td><b>${l}</b></td><td>${x.n}</td><td>${n(x.win.toFixed(0)+'%')}</td><td class="${cls(x.sum)}">${n(x.sum.toFixed(1))}</td><td class="${cls(x.avg)}">${n(x.avg.toFixed(3))}</td></tr>`,head='<tr><th></th><th>معامله</th><th>برد</th><th>جمع R</th><th>میانگین R</th></tr>';
+  $('btt').innerHTML=`<tr><td colspan="5"><b class="${LAB.pass?'up':'dn'}">${LAB.pass?'در آزمون قبول شد (تضمین آینده نیست)':'در آزمون رد شد؛ با پول واقعی استفاده نکنید'}</b><div class="mu">${RULES[v.rule].name} · ${TYPE[v.type]} · حد ضرر ${n(v.k+'×ATR')} · مرز آزمون ${new Date(LAB.split).toLocaleDateString('fa-IR')} · ${faTime(LAB.time)}</div></td></tr>`
+    +head+row('آموزش (انتخاب)',LAB.train)+row('آزمون (داوری)',LAB.test)+`<tr><td colspan="5" class="mu">تفکیک دوره آزمون</td></tr>`+Object.entries(LAB.coins).map(([k,x])=>row(esc(k),x)).join('')
+    +`<tr><td colspan="5" class="mu">از ${VARIANTS.length} روش، بهترینِ دوره آموزش انتخاب شده است. R یعنی مقدار ریسک هر معامله.</td></tr>`}
 
 /* ---------- کنترل ---------- */
 const coinList=()=>[...new Set(['BTC',...S.coins.toUpperCase().split(/[,،\s]+/).filter(x=>/^[A-Z0-9]{2,10}$/.test(x))])].slice(0,25);
@@ -469,6 +529,7 @@ function report(){
   const m=M.macro;
   return`تو تحلیلگر محتاط بازار رمزارز هستی. اگر وب‌جستجو داری خبرهای امروز را بررسی کن. سیگنال‌های زیر را نقد کن و بگو کدام را رد می‌کنی و چرا.
 زمان: ${new Date().toISOString()}
+وضعیت روش: ${LAB?`${RULES[LAB.v.rule].name}، میانگین R آزمون ${LAB.test.avg.toFixed(3)} در ${LAB.test.n} معامله، ${LAB.pass?'قبول':'رد'}`:'آزمایش نشده'}
 کلان: ترس‌وطمع ${m.fng??'-'}، تغییر بازار ${m.mcap?.toFixed(2)??'-'}%، دلار ${m.dxy?.toFixed(2)??'-'}%، طلا ${m.gold?.toFixed(2)??'-'}%
 ارزها:
 ${Object.values(M.coins).map(c=>`${c.sym} قیمت ${c.live} امتیاز ${c.score} RSI ${c.t.rsi.toFixed(0)}${c.signal?` | ${c.signal.dir>0?'خرید':'فروش'} ${c.signal.type} ورود ${fmt(c.signal.entry)} ضرر ${fmt(c.signal.sl)} هدف ${fmt(c.signal.tp1)}/${fmt(c.signal.tp2)}`:''}`).join('\n')}
@@ -480,12 +541,12 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-p],[data-acc],[data-chart],[data-close]');if(!b)return;
   if(b.dataset.p){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p-'+b.dataset.p));scrollTo(0,0)}
   else if(b.dataset.acc)accept(b.dataset.acc);else if(b.dataset.chart)chart(b.dataset.chart);else closeTrade(+b.dataset.close)});
-$('refresh').onclick=analyze;$('bt').onclick=runBacktest;
+$('refresh').onclick=analyze;$('bt').onclick=runLab;
 $('save').onclick=()=>{for(const key of Object.keys(DEF)){const el=$('s-'+key);if(!el)continue;
     if(el.type==='checkbox')S[key]=el.checked;else if(typeof DEF[key]==='number'){const v=parseFloat(el.value);S[key]=isFinite(v)?clamp(v,+el.min||0,el.max?+el.max:1e12):DEF[key]}else S[key]=el.value}
   S.eventDay=new Date().toDateString();store.set('settings',S);fillSettings();
   if(S.notif&&window.Notification)Notification.requestPermission();
-  toast('ذخیره شد');analyze()};
+  toast('ذخیره شد');if(LAB&&LAB.key!==labKey())LAB=null;analyze().then(autoLab)};
 $('copyai').onclick=async()=>{try{await navigator.clipboard.writeText(report());toast('کپی شد؛ در دستیار هوش مصنوعی بچسبانید')}catch(e){download('report.txt',report(),'text/plain')}};
 $('exp').onclick=()=>download('trades-backup.json',JSON.stringify(trades),'application/json');
 $('imp').onclick=()=>$('file').click();
@@ -494,7 +555,8 @@ $('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text
     if(!confirm('دفتر فعلی با فایل جایگزین شود؟'))return;trades=d;store.set('trades',trades);render()}catch(x){toast('فایل معتبر نیست')}e.target.value=''};
 $('csv').onclick=()=>download('trades.csv','\ufefftime,symbol,side,entry,exit,qty,pnl,reason\n'+trades.filter(t=>t.status==='closed').map(t=>[new Date(t.closedAt).toISOString(),t.sym,t.dir>0?'buy':'sell',t.entry,t.exit,t.qty,(+t.pnl).toFixed(4),String(t.reason).replace(/[,\n]/g,' ')].join(',')).join('\n'),'text/csv');
 fillSettings();render();
-track().finally(analyze);
+const autoLab=()=>{if(!LAB||Date.now()-LAB.time>7*864e5)return runLab()};
+track().finally(analyze).then(autoLab);
 setInterval(()=>{if(active().length)track()},30000);
 setInterval(analyze,15*60e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){track();if(Date.now()-M.time>15*60e3)analyze()}});
