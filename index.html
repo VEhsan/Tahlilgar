@@ -117,7 +117,7 @@ canvas{width:100%;height:320px;display:block}
 'use strict';
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('nb_'+k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem('nb_'+k,JSON.stringify(v))}catch(e){}}};
-const DEF={capital:1000,risk:1,daily:3,maxopen:3,fee:0.1,th:35,coins:'BTC,ETH,SOL,BNB,XRP,ADA,DOGE,AVAX,LINK,LTC,TRX,DOT',spot:false,event:false,notif:false};
+const DEF={capital:1000,risk:1,daily:3,maxopen:3,fee:0.1,th:35,coins:'BTC,ETH,SOL,BNB,XRP,ADA,DOGE,AVAX,LINK,LTC,TRX,DOT,BCH,NEAR,SUI,UNI,APT',spot:false,event:false,notif:false};
 let S={...DEF,...store.get('settings',{})};
 if(S.eventDay!==new Date().toDateString())S.event=false;
 let trades=store.get('trades',[]);
@@ -152,13 +152,16 @@ const PROVIDERS=[
    if(!j.result?.list?.length)throw new Error('empty');return j.result.list.map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]})).reverse()}]
 ];
 let prov=store.get('prov',0);
-async function history(s,pages=3){
+async function history(s,pages=12){
   let all=[],end;
   for(let p=0;p<pages;p++){let d=null;
-    for(const base of['https://data-api.binance.vision','https://api.binance.com']){try{d=await bin(base)(s,'4h',1000,end);break}catch(e){}}
-    if(!d||!d.length)break;all=d.concat(all);end=d[0].t-1;if(d.length<1000)break}
-  if(!all.length)all=await klines(s,'4h',1000);
-  return all.filter(x=>x.t+4*3600e3<=Date.now())}
+    for(const base of['https://data-api.binance.vision','https://api.binance.com']){try{d=await bin(base)(s,'1h',1000,end);break}catch(e){}}
+    if(!d){if(p)throw new Error('gap');break}
+    all=d.concat(all);if(d.length<1000)break;end=d[0].t-1}
+  return all.filter(x=>x.t+3600e3<=Date.now())}
+function to4h(h){const out=[];for(const c of h){const t=Math.floor(c.t/144e5)*144e5,l=out.at(-1);
+    if(l&&l.t===t){l.h=Math.max(l.h,c.h);l.l=Math.min(l.l,c.l);l.c=c.c;l.v+=c.v;l.n++}else out.push({...c,t,n:1})}
+  return out.filter(x=>x.n===4)}
 async function klines(s,iv,lim){let err;
   for(let i=0;i<PROVIDERS.length;i++){const j=(prov+i)%PROVIDERS.length;
     try{const d=await PROVIDERS[j][1](s,iv,lim);if(!d.length)throw new Error('empty');if(j!==prov){prov=j;store.set('prov',j)}return d}catch(e){err=e}}
@@ -268,24 +271,25 @@ const RULES={
   reversal:{name:'بازگشت از اشباع',dir:(d,i)=>{let m=0,q=0;for(let j=i-19;j<=i;j++)m+=d.c[j]/20;for(let j=i-19;j<=i;j++)q+=(d.c[j]-m)**2/20;const sd=Math.sqrt(q);
     if(d.rsi[i]<32&&d.c[i]<m-2*sd)return 1;if(d.rsi[i]>68&&d.c[i]>m+2*sd)return-1;return 0}}
 };
+const TFMS={'1h':36e5,'4h':144e5},EXITS={quick:{name:'سود کوچک و سریع',m:[.6,1.2]},normal:{name:'سود معمولی',m:[1,2]}};
 const VARIANTS=[];
-for(const rule in RULES)for(const type of['market',rule==='breakout'?'stop':'limit'])for(const k of[1,1.5,2])VARIANTS.push({id:`${rule}|${type}|${k}`,rule,type,k});
+for(const tf of['1h','4h'])for(const rule in RULES)for(const type of['market',rule==='breakout'?'stop':'limit'])for(const k of[1.5,2,3])for(const ex in EXITS)VARIANTS.push({id:[tf,rule,type,k,ex].join('|'),tf,rule,type,k,ex});
 function order(v,d,i,dir,price){
   const x=d.k[i],a=d.atr[i];let entry=price;
   if(v.type==='limit')entry=x.c-dir*.3*a;
   if(v.type==='stop')entry=(dir>0?x.h:x.l)+dir*.1*a;
-  return{dir,type:v.type,...exits(dir,entry,v.k*a)}}
-function exits(dir,entry,R){return{entry,sl:entry-dir*R,tp1:entry+dir*R,tp2:entry+dir*2*R}}
-/* نسبت سود به زیان پس از کارمزد (سود = نصف در هدف ۱ و نصف در هدف ۲) */
-function netRR(s){const cost=s.entry*2*S.fee/100,win=(Math.abs(s.tp1-s.entry)+Math.abs(s.tp2-s.entry))/2-cost;return win/(Math.abs(s.entry-s.sl)+cost)}
+  return{dir,type:v.type,...exits(dir,entry,v.k*a,...EXITS[v.ex].m)}}
+function exits(dir,entry,R,m1=1,m2=2){return{entry,sl:entry-dir*R,tp1:entry+dir*m1*R,tp2:entry+dir*m2*R}}
+/* کارمزد رفت‌وبرگشت نباید بیش از یک‌چهارم ریسک باشد */
+function feeOk(s){const cost=s.entry*2*S.fee/100;return cost<=.25*Math.abs(s.entry-s.sl)&&Math.abs(s.tp1-s.entry)>cost}
 async function analyzeCoin(sym){
-  const[k4,k1,kd]=await Promise.all([klines(sym,'4h',300),klines(sym,'1h',150),klines(sym,'1d',120)]);
+  const[k4,k1,kd]=await Promise.all([klines(sym,'4h',1000),klines(sym,'1h',1000),klines(sym,'1d',120)]);
   const closed=(k,ms)=>k.filter(x=>x.t+ms<=Date.now());
   const c4=closed(k4,4*3600e3),c1=closed(k1,3600e3),cd=closed(kd,864e5);
   if(c4.length<60||c1.length<60||cd.length<50)throw new Error('short');
   const d4=indicators(c4),d1=indicators(c1),dd=indicators(cd),t=techScore(d4,c4.length-1);
   const live=k1.at(-1).c,i1=c1.length-1,j=cd.length-1;
-  return{sym,k4,d:d4,t:{...t,price:live},live,chg:(live/k1[Math.max(0,k1.length-25)].c-1)*100,
+  return{sym,k4,d4,d1,t:{...t,price:live},live,chg:(live/k1[Math.max(0,k1.length-25)].c-1)*100,
     h1:(d1.e20[i1]>d1.e50[i1]?1:-1)*10+(d1.rsi[i1]>52?5:d1.rsi[i1]<48?-5:0),
     day:dd.e20[j]>dd.e50[j]?1:-1}}
 function decide(){
@@ -306,16 +310,16 @@ function decide(){
     c.score=Math.round(clamp(s,-100,100));c.why=why.filter(w=>Math.abs(w[0])>=1).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]));
     c.signal=null;c.no='';
     if(!LAB){c.no='روش هنوز آزمایش نشده';continue}
-    const v=LAB.v,d=c.d,n4=d.k.length-1,dir=RULES[v.rule].dir(d,n4),late=Date.now()-(d.k[n4].t+BAR);
+    const v=LAB.v,d=v.tf==='1h'?c.d1:c.d4,n4=d.k.length-1,dir=RULES[v.rule].dir(d,n4),late=Date.now()-(d.k[n4].t+TFMS[v.tf]);
     if(!dir){c.no='شرط ورود برقرار نیست';continue}
     const o=order(v,d,n4,dir,c.live),veto=S.event?3:8,outside=globalNews+mac.score;
     if(S.spot&&dir<0)c.no='نزولی؛ در اسپات خرید نکنید';
-    else if(late>3600e3)c.no='فرصت گذشته؛ منتظر کندل بعدی';
+    else if(late>(v.tf==='1h'?20*60e3:3600e3))c.no='فرصت گذشته؛ منتظر کندل بعدی';
     else if(v.type==='market'&&Math.abs(c.live-d.k[n4].c)>.3*d.atr[n4])c.no='قیمت از نقطه ورود دور شده';
     else if(v.type!=='market'&&dir*(c.live-o.entry)*(v.type==='limit'?1:-1)<0)c.no='قیمت از سفارش رد شده';
     else if((endOfDay()-Date.now())<4*3600e3)c.no='کمتر از ۴ ساعت تا پایان روز';
     else if(dir*outside<-veto)c.no='خبر و کلان مخالف است';
-    else if(netRR(o)<1)c.no='حرکت کوچک است؛ کارمزد سود را می‌خورد';
+    else if(!feeOk(o))c.no='حرکت کوچک است؛ کارمزد سود را می‌خورد';
     else c.signal={sym:c.sym,...o,score:c.score,proven:LAB.pass};
   }
 }
@@ -367,7 +371,7 @@ async function track(){
         Object.assign(t,{status:'closed',exit:px,pnl:r.booked+netPnl(t,r.half?t.qty/2:t.qty,px),reason:'پایان روز',closedAt:t.expiry});toast(`${t.sym}: پایان روز؛ در صرافی ببندید`)}}
   }}finally{tracking=false;store.set('trades',trades);renderTrades();renderPerf()}
 }
-function accept(sym){
+async function accept(sym){
   const sig=M.coins[sym]?.signal;if(!sig)return;
   if(locked())return toast('به حد ضرر روزانه رسیده‌اید. امروز معامله جدید ثبت نمی‌شود.');
   if(active().length>=S.maxopen)return toast('به حداکثر معامله هم‌زمان رسیده‌اید.');
@@ -375,7 +379,11 @@ function accept(sym){
   if(Date.now()-M.time>10*60e3)return toast('تحلیل قدیمی است؛ اول «تحلیل دوباره» را بزنید.');
   if((endOfDay()-Date.now())<3*3600e3)return toast('برای امروز دیر است.');
   const z=sizing(sig);if(z.value<1)return toast('سرمایه آزاد کافی نیست.');
-  const price=M.coins[sym].live,t={...sig,id:Date.now(),created:Date.now(),expiry:endOfDay(),qty:z.qty,fee:S.fee,status:sig.type==='market'?'open':'pending',last:price,curSl:sig.sl,half:false,booked:0};
+  let price;try{price=(await klines(sym,'5m',2)).at(-1).c}catch(e){return toast('قیمت تازه دریافت نشد؛ دوباره بزنید')}
+  if(sig.type==='market'&&Math.abs(price-sig.entry)>.25*Math.abs(sig.entry-sig.sl))return toast('قیمت از نقطه ورود دور شده؛ وارد نشوید');
+  if(sig.type!=='market'&&sig.dir*(price-sig.entry)*(sig.type==='limit'?1:-1)<0)return toast('قیمت از سفارش رد شده؛ ثبت نشد');
+  if(active().some(x=>x.sym===sym)||active().length>=S.maxopen)return;
+  const t={...sig,id:Date.now(),created:Date.now(),expiry:endOfDay(),qty:z.qty,fee:S.fee,status:sig.type==='market'?'open':'pending',last:price,curSl:sig.sl,half:false,booked:0};
   if(sig.type==='market'){const shift=price-t.entry;for(const key of['entry','sl','tp1','tp2'])t[key]+=shift;t.curSl=t.sl}
   trades.push(t);store.set('trades',trades);render();toast('ثبت شد و دنبال می‌شود. حد ضرر را در صرافی هم بگذارید.')
 }
@@ -414,7 +422,7 @@ function renderSignals(){
   $('kpis').innerHTML=kpi('ترس و طمع',v(m.fng,x=>x))+kpi('ارزش بازار ۲۴س',v(m.mcap,pct),cls(m.mcap))+kpi('سهم بیت‌کوین',v(m.dom,x=>x.toFixed(1)+'%'))+kpi('دلار (فارکس، ۳ روز)',v(m.dxy,pct),cls(-m.dxy||0))+kpi('طلا (PAXG)',v(m.gold,pct),cls(m.gold))+kpi('فاندینگ BTC',v(m.funding?.BTC,x=>x.toFixed(3)+'%'));
   if(!M.time)return;
   const list=Object.values(M.coins).sort((a,b)=>Math.abs(b.score)-Math.abs(a.score));
-  const sigs=list.filter(c=>c.signal).slice(0,4);
+  const sigs=list.filter(c=>c.signal).slice(0,8);
   $('signals').innerHTML=sigs.length?sigs.map(c=>{const s=c.signal,z=sizing(s),has=active().some(t=>t.sym===c.sym);
     return`<div class="card"><div class="row"><b>${esc(c.sym)}/USDT</b>${side(s.dir)}</div>
     ${s.proven?'':'<div class="dn">آزمایشی: با پول واقعی وارد نشوید</div>'}<div class="row mu"><span>${TYPE[s.type]}</span><span>امتیاز ${n(c.score)}</span></div>
@@ -463,52 +471,53 @@ function chart(sym){
 }
 
 /* ---------- آزمایشگاه روش: انتخاب روی گذشته دور، داوری روی گذشته نزدیک ---------- */
-function simulate(v,d,dirs){
-  const k=d.k,out=[];
-  for(let i=200;i<k.length-7;i++){
+function simulate(v,d,h,dirs){
+  const k=d.k,ms=TFMS[v.tf],out=[];
+  for(let i=200;i<k.length-1;i++){
     const dir=dirs[i];if(!dir||(S.spot&&dir<0))continue;
-    const created=k[i+1].t,expiry=endOfDay(created);if(expiry-created<BAR)continue;
-    const tr={...order(v,d,i,dir,k[i+1].o),created,expiry,fee:S.fee};tr.qty=1/Math.abs(tr.entry-tr.sl);
-    if(netRR(tr)<1)continue;
-    const bars=[];for(let j=i+1;j<k.length&&k[j].t+BAR<=expiry;j++)bars.push(k[j]);
-    if(!bars.length)continue;
+    const created=k[i].t+ms,expiry=endOfDay(created);if(expiry-created<4*3600e3)continue;
+    let lo=0,hi=h.length;while(lo<hi){const m=(lo+hi)>>1;h[m].t<created?lo=m+1:hi=m}
+    const bars=[];for(let j=lo;j<h.length&&h[j].t+36e5<=expiry;j++)bars.push(h[j]);
+    if(!bars.length||expiry>Date.now())continue;
+    const tr={...order(v,d,i,dir,bars[0].o),created,expiry,fee:S.fee};
+    if(!feeOk(tr))continue;tr.qty=1/Math.abs(tr.entry-tr.sl);
     const r=replay(tr,bars);if(r.status==='pending')continue;
-    let pnl=r.pnl,end=r.closedAt;
-    if(r.status!=='closed'){const px=bars.at(-1).c;pnl=r.booked+netPnl(tr,r.half?tr.qty/2:tr.qty,px);end=bars.at(-1).t}
-    out.push({t:created,r:pnl});while(k[i+1]&&k[i+1].t<end)i++;
+    let pnl=r.pnl,end=r.closedAt+36e5;
+    if(r.status!=='closed'){const b=bars.at(-1);pnl=r.booked+netPnl(tr,r.half?tr.qty/2:tr.qty,b.c);end=b.t+36e5}
+    out.push({t:created,r:pnl});while(k[i+1]&&k[i+1].t+ms<end)i++;
   }
   return out}
 function stats(a){const n=a.length;if(!n)return{n:0,avg:0,sum:0,win:0,z:0};
   const sum=a.reduce((q,x)=>q+x.r,0),avg=sum/n,sd=Math.sqrt(a.reduce((q,x)=>q+(x.r-avg)**2,0)/Math.max(1,n-1));
   return{n,sum,avg,win:a.filter(x=>x.r>0).length/n*100,z:sd?avg/(sd/Math.sqrt(n)):0}}
-const labKey=()=>[S.spot,S.fee,S.th,S.coins].join('|');
+const labKey=()=>['v3',S.spot,S.fee,S.th,S.coins].join('|');
 let LAB=store.get('lab',null),labRunning=false;
 if(LAB&&LAB.key!==labKey())LAB=null;
 async function runLab(){
   if(labRunning)return;labRunning=true;const btn=$('bt');btn.disabled=true;
   try{
     const data=[];
-    for(const sym of coinList()){btn.textContent='دریافت تاریخچه '+sym+'…';try{const k=await history(sym);if(k.length>600)data.push({sym,d:indicators(k)})}catch(e){}}
+    for(const sym of coinList()){btn.textContent='دریافت تاریخچه '+sym+'…';try{const h=await history(sym);if(h.length>3000)data.push({sym,h,'1h':indicators(h),'4h':indicators(to4h(h))})}catch(e){}}
     if(!data.length){toast('تاریخچه دریافت نشد');return}
-    const start=Math.min(...data.map(x=>x.d.k[200].t)),split=start+(Date.now()-start)*.65,res=[],dirs={};
-    for(const[id,rule]of Object.entries(RULES)){btn.textContent='بررسی '+rule.name+'…';
-      dirs[id]=[];for(const{d}of data){const a=[];for(let i=200;i<d.k.length;i++)a[i]=rule.dir(d,i);dirs[id].push(a);await sleep(0)}}
+    const start=Math.min(...data.map(x=>x['4h'].k[200].t)),split=start+(Date.now()-start)*.65,res=[],dirs={};
+    for(const tf in TFMS)for(const[id,rule]of Object.entries(RULES)){btn.textContent=`بررسی ${rule.name} (${tf})…`;
+      const all=dirs[tf+id]=[];for(const x of data){const d=x[tf],a=[];for(let i=200;i<d.k.length;i++)a[i]=d.k[i].t+TFMS[tf]<start?0:rule.dir(d,i);all.push(a);await sleep(0)}}
     for(let n=0;n<VARIANTS.length;n++){const v=VARIANTS[n];btn.textContent=`آزمایش ${n+1} از ${VARIANTS.length}…`;await sleep(0);
       const tr=[],te=[],coins={};
-      data.forEach(({sym,d},c)=>{const out=simulate(v,d,dirs[v.rule][c]);for(const x of out)(x.t<split?tr:te).push(x);coins[sym]=stats(out.filter(x=>x.t>=split))});
+      data.forEach((x,c)=>{const out=simulate(v,x[v.tf],x.h,dirs[v.tf+v.rule][c]).filter(o=>o.t>=start);for(const o of out)(o.t<split?tr:te).push(o);coins[x.sym]=stats(out.filter(o=>o.t>=split))});
       res.push({v,train:stats(tr),test:stats(te),coins})}
     /* انتخاب فقط با داده آموزش */
     const best=res.filter(x=>x.train.n>=60).sort((a,b)=>b.train.avg*Math.sqrt(b.train.n)-a.train.avg*Math.sqrt(a.train.n))[0];
     if(!best){toast('معامله کافی برای داوری نبود');return}
     const pass=best.train.avg>0&&best.test.n>=40&&best.test.avg>.05&&best.test.z>1;
-    LAB={time:Date.now(),key:labKey(),split,v:best.v,train:best.train,test:best.test,coins:best.coins,pass};
+    LAB={time:Date.now(),key:labKey(),split,perDay:best.test.n/((Date.now()-split)/864e5),v:best.v,train:best.train,test:best.test,coins:best.coins,pass};
     store.set('lab',LAB);if(M.time){decide()}render();
   }finally{labRunning=false;btn.disabled=false;btn.textContent='آزمایش دوباره روش‌ها'}
 }
 function renderLab(){
   if(!LAB){$('btt').innerHTML='';return}
   const v=LAB.v,row=(l,x)=>`<tr><td><b>${l}</b></td><td>${x.n}</td><td>${n(x.win.toFixed(0)+'%')}</td><td class="${cls(x.sum)}">${n(x.sum.toFixed(1))}</td><td class="${cls(x.avg)}">${n(x.avg.toFixed(3))}</td></tr>`,head='<tr><th></th><th>معامله</th><th>برد</th><th>جمع R</th><th>میانگین R</th></tr>';
-  $('btt').innerHTML=`<tr><td colspan="5"><b class="${LAB.pass?'up':'dn'}">${LAB.pass?'در آزمون قبول شد (تضمین آینده نیست)':'در آزمون رد شد؛ با پول واقعی استفاده نکنید'}</b><div class="mu">${RULES[v.rule].name} · ${TYPE[v.type]} · حد ضرر ${n(v.k+'×ATR')} · مرز آزمون ${new Date(LAB.split).toLocaleDateString('fa-IR')} · ${faTime(LAB.time)}</div></td></tr>`
+  $('btt').innerHTML=`<tr><td colspan="5"><b class="${LAB.pass?'up':'dn'}">${LAB.pass?'در آزمون قبول شد (تضمین آینده نیست)':'در آزمون رد شد؛ با پول واقعی استفاده نکنید'}</b><div class="mu">${RULES[v.rule].name} · کندل ${n(v.tf)} · ${TYPE[v.type]} · ${EXITS[v.ex].name} · حد ضرر ${n(v.k+'×ATR')} · حدود ${n((LAB.perDay||0).toFixed(1))} معامله در روز · مرز آزمون ${new Date(LAB.split).toLocaleDateString('fa-IR')} · ${faTime(LAB.time)}</div></td></tr>`
     +head+row('آموزش (انتخاب)',LAB.train)+row('آزمون (داوری)',LAB.test)+`<tr><td colspan="5" class="mu">تفکیک دوره آزمون</td></tr>`+Object.entries(LAB.coins).map(([k,x])=>row(esc(k),x)).join('')
     +`<tr><td colspan="5" class="mu">از ${VARIANTS.length} روش، بهترینِ دوره آموزش انتخاب شده است. R یعنی مقدار ریسک هر معامله.</td></tr>`}
 
@@ -558,8 +567,8 @@ fillSettings();render();
 const autoLab=()=>{if(!LAB||Date.now()-LAB.time>7*864e5)return runLab()};
 track().finally(analyze).then(autoLab);
 setInterval(()=>{if(active().length)track()},30000);
-setInterval(analyze,15*60e3);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){track();if(Date.now()-M.time>15*60e3)analyze()}});
+setInterval(analyze,5*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){track();if(Date.now()-M.time>5*60e3)analyze()}});
 </script>
 </body>
 </html>
