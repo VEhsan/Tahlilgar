@@ -199,7 +199,7 @@ function sentiment(t){let s=0;for(const[r,w]of POS)if(r.test(t))s+=w;for(const[r
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const gdTime=s=>{const m=/(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)/.exec(s||'');return m?Date.UTC(m[1],m[2]-1,m[3],m[4],m[5],m[6]):Date.now()};
 async function loadNews(){
-  const cached=store.get('news',null);
+  const cached=store.get('news2',null);
   if(cached&&Date.now()-cached.time<15*60e3){M.news=cached.items;M.newsOk=cached.items.length>0;return}
   const items=[];
   const gd=async(q,cat)=>{const j=await getJSON(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q+' sourcelang:english')}&mode=ArtList&maxrecords=60&timespan=1d&sort=datedesc&format=json`,15000);
@@ -208,12 +208,14 @@ async function loadNews(){
   try{await gd('(bitcoin OR ethereum OR cryptocurrency)','crypto')}catch(e){}
   await sleep(5600);
   try{await gd('("federal reserve" OR inflation OR "interest rates" OR sanctions OR missile OR ceasefire OR tariffs OR "oil prices" OR "dollar index" OR Iran)','macro')}catch(e){}
+  if(!items.some(a=>a.cat==='macro')){await sleep(6000);try{await gd('(inflation OR sanctions OR ceasefire OR tariffs OR Iran)','macro')}catch(e){}}
   await cv;
+  const JUNK=/⛽|gwei|analysis report|\b\d{1,2}[mh]\b|jasmine/i;
   const seen=new Set();
-  M.news=items.filter(a=>{if(!a.title||!/^https?:\/\//i.test(a.url||''))return false;const key=a.title.toLowerCase().replace(/\W/g,'').slice(0,60);if(seen.has(key))return false;seen.add(key);return true})
+  M.news=items.filter(a=>{if(!a.title||JUNK.test(a.title)||!/^https?:\/\//i.test(a.url||''))return false;const key=a.title.toLowerCase().replace(/\W/g,'').slice(0,60);if(seen.has(key))return false;seen.add(key);return true})
     .map(a=>({...a,s:sentiment(a.title)})).sort((a,b)=>b.t-a.t).slice(0,120);
   M.newsOk=M.news.length>0;
-  if(M.newsOk)store.set('news',{time:Date.now(),items:M.news});else if(cached){M.news=cached.items;M.newsOk=true}
+  if(M.newsOk)store.set('news2',{time:Date.now(),items:M.news});else if(cached){M.news=cached.items;M.newsOk=true}
 }
 function newsAvg(list){let s=0,w=0;for(const a of list){if(!a.s)continue;const wt=Math.exp(-(Date.now()-a.t)/(8*3600e3));s+=a.s*wt;w+=wt}return w?s/Math.max(w,3):0}
 
@@ -224,7 +226,7 @@ async function loadMacro(){
     getJSON('https://api.alternative.me/fng/?limit=1').then(j=>m.fng=+j.data[0].value),
     getJSON('https://api.coingecko.com/api/v3/global').then(j=>{m.dom=j.data.market_cap_percentage.btc;m.mcap=j.data.market_cap_change_percentage_24h_usd}),
     (async()=>{const from=new Date(Date.now()-10*864e5).toISOString().slice(0,10);
-      const j=await getJSON(`https://api.frankfurter.app/${from}..?from=USD&to=EUR,JPY,GBP,CAD,SEK,CHF`);
+      const j=await getJSON(`https://api.frankfurter.dev/v1/${from}..?from=USD&to=EUR,JPY,GBP,CAD,SEK,CHF`);
       const w={EUR:.576,JPY:.136,GBP:.119,CAD:.091,SEK:.042,CHF:.036},d=Object.keys(j.rates).sort(),a=j.rates[d[d.length-4]||d[0]],b=j.rates[d[d.length-1]];
       let x=1;for(const c in w)x*=Math.pow(b[c]/a[c],w[c]);m.dxy=(x-1)*100})(),
     klines('PAXG','1d',3).then(k=>m.gold=(k.at(-1).c/k.at(-2).c-1)*100),
@@ -246,6 +248,8 @@ function levels(dir,type,t){
   if(type==='limit')entry=dir>0?Math.max(t.e20,t.price-.45*a):Math.min(t.e20,t.price+.45*a);
   if(type==='stop')entry=dir>0?t.res+.08*a:t.sup-.08*a;
   const R=.9*a;return{entry,sl:entry-dir*R,tp1:entry+dir*R,tp2:entry+dir*1.8*R}}
+/* نسبت سود به زیان پس از کارمزد (سود = نصف در هدف ۱ و نصف در هدف ۲) */
+function netRR(s){const cost=s.entry*2*S.fee/100,win=(Math.abs(s.tp1-s.entry)+Math.abs(s.tp2-s.entry))/2-cost;return win/(Math.abs(s.entry-s.sl)+cost)}
 function orderType(dir,t){
   const toBreak=dir>0?t.res-t.price:t.price-t.sup;
   if(toBreak>0&&toBreak<.35*t.atr)return'stop';
@@ -283,7 +287,8 @@ function decide(){
     else if(dir*c.t.score<10)c.no='کندل ۴ ساعته تأیید نمی‌کند';
     else if((dir>0&&c.t.rsi>74)||(dir<0&&c.t.rsi<26))c.no='حرکت بیش از حد کشیده شده';
     else if(hoursLeft<3)c.no='کمتر از ۳ ساعت تا پایان روز';
-    else{const type=orderType(dir,c.t),L=levels(dir,type,c.t);c.signal={sym:c.sym,dir,type,...L,score:c.score}}
+    else{const type=orderType(dir,c.t),L=levels(dir,type,c.t);if(netRR(L)<1)c.no='حرکت کوچک است؛ کارمزد سود را می‌خورد';
+      else c.signal={sym:c.sym,dir,type,...L,score:c.score}}
   }
 }
 function sizing(sig){
@@ -371,6 +376,7 @@ function renderBanners(){
   if(h<3)b.push('کمتر از ۳ ساعت تا پایان روز مانده؛ سیگنال تازه صادر نمی‌شود.');
   if(locked())b.push('حد ضرر روزانه پر شده است. امروز معامله نکنید.');
   if(M.time&&!M.newsOk)b.push('خبرها دریافت نشد؛ امتیازها بدون خبر است.');
+  if(M.time&&M.newsOk&&!M.news.some(a=>a.cat==='macro'))b.push('خبرهای اقتصادی و ژئوپلیتیک دریافت نشد؛ سیگنال‌ها بدون آن‌هاست.');
   const note='<p class="mu">کمک‌تحلیل است، نه مشاوره مالی؛ سود تضمین‌شده ندارد.</p>';
   $('banners').innerHTML=b.map(x=>`<div class="banner">${x}</div>`).join('')+note}
 function renderSignals(){
@@ -432,6 +438,7 @@ function backtest(k){
     const t=techScore(d,i),dir=t.score>0?1:-1;
     if(Math.abs(t.score)<S.th+10||(S.spot&&dir<0)||(dir>0&&t.rsi>74)||(dir<0&&t.rsi<26))continue;
     const entry=k[i+1].o,R=.9*t.atr,tr={dir,type:'market',entry,sl:entry-dir*R,tp1:entry+dir*R,tp2:entry+dir*1.8*R,qty:1/R,fee:S.fee,created:k[i+1].t,expiry:k[i+1].t+6*4*3600e3};
+    if(netRR(tr)<1)continue;
     const bars=k.slice(i+1,i+7);let r=replay(tr,bars),pnl=r.pnl;
     if(r.status!=='closed'){const px=bars.at(-1).c;pnl=r.booked+netPnl(tr,r.half?tr.qty/2:tr.qty,px);r.closedAt=bars.at(-1).t}
     out.push(pnl);while(k[i+1]&&k[i+1].t<r.closedAt)i++;
@@ -465,7 +472,7 @@ function report(){
 کلان: ترس‌وطمع ${m.fng??'-'}، تغییر بازار ${m.mcap?.toFixed(2)??'-'}%، دلار ${m.dxy?.toFixed(2)??'-'}%، طلا ${m.gold?.toFixed(2)??'-'}%
 ارزها:
 ${Object.values(M.coins).map(c=>`${c.sym} قیمت ${c.live} امتیاز ${c.score} RSI ${c.t.rsi.toFixed(0)}${c.signal?` | ${c.signal.dir>0?'خرید':'فروش'} ${c.signal.type} ورود ${fmt(c.signal.entry)} ضرر ${fmt(c.signal.sl)} هدف ${fmt(c.signal.tp1)}/${fmt(c.signal.tp2)}`:''}`).join('\n')}
-تیترها:
+${M.news.some(a=>a.cat==='macro')?'':'توجه: خبر اقتصادی و ژئوپلیتیک دریافت نشده است.\n'}تیترها:
 ${M.news.slice(0,25).map(a=>'- '+a.title).join('\n')}`}
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function fillSettings(){for(const key of Object.keys(DEF)){const el=$('s-'+key);if(!el)continue;el.type==='checkbox'?el.checked=S[key]:el.value=S[key]}}
